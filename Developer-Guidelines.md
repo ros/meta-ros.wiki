@@ -1,16 +1,16 @@
 Development rules:
 
-- Source-code centric
+* Source-code centric:
   Use of github features
 
-- Style of Commits
+* Style of Commits:
   OpenEmbedded style
 
-- Open Resources
+* Open Resources:
   Issue tracker and Wiki is open for everybody's use.
 
 Communication channels:
 
-- Github comments, Github issues
-
-- Github wiki
+* Mailing list
+* Commits, github comments, github issues
+* github Wiki
