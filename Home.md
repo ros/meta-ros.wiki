@@ -8,4 +8,4 @@ https://groups.google.com/forum/#!forum/meta-ros
 
 ## Supporting Documents
 
-[List of Package Contents (https://github.com/bmwcarit/meta-ros/wiki/List-of-Package-Contents)]
+[List of Package Contents](https://github.com/bmwcarit/meta-ros/wiki/List-of-Package-Contents)
