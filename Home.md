@@ -1,4 +1,3 @@
-
 Welcome to the meta-ros wiki!
 
 ## Mailing List
@@ -9,4 +8,4 @@ https://groups.google.com/forum/#!forum/meta-ros
 
 ## Supporting Documents
 
-List of package contents
+[List of Package Contents]
