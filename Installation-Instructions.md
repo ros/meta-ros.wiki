@@ -43,7 +43,15 @@ Without the parallelism options, the machine only uses one core and does one tas
 
 ## 2. meta-ros: ROS Application Layer
 
+## 3. Using the Tool Chain with Bitbake
+ 
+bitbake roslaunch
 
+## 4. Exemplary Uses
+
+### 4.1. Creating a Linux Image with ROS
+
+### 4.2. Running the Image
 
 
 
