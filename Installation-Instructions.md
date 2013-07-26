@@ -10,9 +10,13 @@ Clone the current development repositories of openembedded-core, and
 then clone the current development repositories of bitbake, meta-openembedded and meta-ros into the openembedded-core directory:
 
 > git clone git://git.openembedded.org/openembedded-core
+>
 > cd openembedded-core/
+>
 > git clone git://git.openembedded.org/bitbake/
+>
 > git clone git://git.openembedded.org/meta-openembedded
+>
 > git clone https://github.com/bmwcarit/meta-ros.git
 
 source ./oe-init-build-env 
