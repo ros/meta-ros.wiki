@@ -13,6 +13,8 @@ Do testing build for the target architectures:
 
 
 > runqemu qemuarm core-image-ros-nodelet-tutorial-math
+>
 > ... default setup in image...
+>
 > (start in image) roslaunch nodelet_tutorial_math plus.launch
 
