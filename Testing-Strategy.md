@@ -11,6 +11,7 @@ Do testing build for the target architectures:
 
 ## Testing the Runtime behaviour
 
+### nodelet-tutorial-math:
 
 > runqemu qemuarm core-image-ros-nodelet-tutorial-math
 >
@@ -18,3 +19,11 @@ Do testing build for the target architectures:
 >
 > (start in image) roslaunch nodelet_tutorial_math plus.launch
 
+
+### rospy-tutorials:
+
+> runqemu qemuarm core-image-ros-rospy-tutorials
+>
+> ... default setup in image...
+>
+> (start in image) roslaunch rospy_tutorials talker_listener.launch
