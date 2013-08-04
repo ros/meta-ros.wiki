@@ -12,7 +12,7 @@ http://layers.openembedded.org/layerindex/layer/meta-ros/
 
 ## Status reports
 
-[[Status report from 31.07.2013](http://htmlpreview.github.com/?https://github.com/bmwcarit/meta-ros-test-reports/blob/master/report-2013.07.31-16_28_23.html)
+[Status report from 31.07.2013 723caecd6e395f3a9105b29903600bf596c67891](http://htmlpreview.github.com/?https://github.com/bmwcarit/meta-ros-test-reports/blob/master/report-2013.07.31-16_28_23.html)
 
 [Status report from 11.07.2013 77c8d10c957a37c44e93f5f89177e9cecac0ec65](http://htmlpreview.github.com/?https://github.com/bmwcarit/meta-ros-test-reports/blob/master/report-2013.07.11-12_19_14.html)
 
