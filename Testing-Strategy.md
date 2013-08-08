@@ -35,17 +35,24 @@ Do testing build for the target architectures:
 >
 
 ### Default setup
-
+**TODO**
 
 ### Tests
 
 roscore
 
+**TODO roscpp examples**
 
-roslaunch nodelet_tutorial_math plus.launch
 
 
 roslaunch rospy_tutorials talker_listener.launch
 
+**TODO complete rospy examples**
+
+roslaunch nodelet_tutorial_math plus.launch
+
+**TODO complete common_tutorial examples**
+
 roslaunch chatter_receiver sender_receiver.launch
 
+**TODO complete chatter examples**
