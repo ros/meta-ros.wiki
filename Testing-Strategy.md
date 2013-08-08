@@ -11,6 +11,8 @@ Do testing build for the target architectures:
 
 ## Testing the Runtime behaviour
 
+### Example image
+
 > DESCRIPTION = "A small image to test all examples"
 >
 > IMAGE_INSTALL = "packagegroup-core-boot ${ROOTFS_PKGMANAGE_BOOTSTRAP} ${CORE_IMAGE_EXTRA_INSTALL}"
@@ -32,19 +34,18 @@ Do testing build for the target architectures:
 > nodelet-tutorial-math pluginlib-tutorials chatter-sender chatter-receiver"
 >
 
-### nodelet-tutorial-math:
-
-> runqemu qemuarm core-image-ros-nodelet-tutorial-math
->
-> ... default setup in image...
->
-> (start in image) roslaunch nodelet_tutorial_math plus.launch
+### Default setup
 
 
-### rospy-tutorials:
+### Tests
 
-> runqemu qemuarm core-image-ros-rospy-tutorials
->
-> ... default setup in image...
->
-> (start in image) roslaunch rospy_tutorials talker_listener.launch
+roscore
+
+
+roslaunch nodelet_tutorial_math plus.launch
+
+
+roslaunch rospy_tutorials talker_listener.launch
+
+roslaunch chatter_receiver sender_receiver.launch
+
