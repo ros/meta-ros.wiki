@@ -59,13 +59,21 @@ roslaunch nodelet_tutorial_math plus.launch
 
 Expected Output:
 process[standalone_nodelet-2]: started with pid [...]
+
 [ INFO] [...]: Initializing nodelet with 1 worker thread.
+
 process[Plus-3]: started with pid [...]
+
 [ INFO] [...]: Loading nodelet /Plus of type nodelet_tutorial_math/Plus of type nodelet_tutorial_math/Plus to manager standalone_nodelet with the following remappings:
+
 [ INFO] [...]: /Plus/out -> /remapped_output
+
 process[Plus2-4]: started with pid [...]
+
 [ INFO] [...]: Loading nodelet /Plus2 of type nodelet_tutorial_math/Plus of type nodelet_tutorial_math/Plus to manager standalone_nodelet with the following remappings:
+
 process[Plus3-5]: started with pid [...]
+
 type is nodelet_tutorial_math/Plus
 
 **pluginlib_tutorials:**
