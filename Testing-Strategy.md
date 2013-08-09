@@ -49,43 +49,71 @@ roscore
 
 roslaunch rospy_tutorials talker_listener.launch
 
-Expected Output: repeating
-[INFO] [WallTime: ...] /listenerI heard hello world ...
-[INFO] [WallTime: ...] hello world ...
+Expected Output: (repeating)
+> [INFO] [WallTime: ...] /listenerI heard hello world ...
+>
+> [INFO] [WallTime: ...] hello world ...
 
 **nodelet_tutorials:**
 
+(in a screen):
 roslaunch nodelet_tutorial_math plus.launch
 
 Expected Output:
-process[standalone_nodelet-2]: started with pid [...]
+>
+> process[standalone_nodelet-2]: started with pid [...]
+>
+> [ INFO] [...]: Initializing nodelet with 1 worker thread.
+>
+> process[Plus-3]: started with pid [...]
+>
+> [ INFO] [...]: Loading nodelet /Plus of type nodelet_tutorial_math/Plus of type nodelet_tutorial_math/Plus to manager standalone_nodelet with the following remappings:
+>
+> [ INFO] [...]: /Plus/out -> /remapped_output
+>
+> process[Plus2-4]: started with pid [...]
+>
+> [ INFO] [...]: Loading nodelet /Plus2 of type nodelet_tutorial_math/Plus of type nodelet_tutorial_math/Plus to manager standalone_nodelet with the following remappings:
+>
+> process[Plus3-5]: started with pid [...]
+>
+> type is nodelet_tutorial_math/Plus
 
-[ INFO] [...]: Initializing nodelet with 1 worker thread.
+(in another screen):
+rostopic list
 
-process[Plus-3]: started with pid [...]
-
-[ INFO] [...]: Loading nodelet /Plus of type nodelet_tutorial_math/Plus of type nodelet_tutorial_math/Plus to manager standalone_nodelet with the following remappings:
-
-[ INFO] [...]: /Plus/out -> /remapped_output
-
-process[Plus2-4]: started with pid [...]
-
-[ INFO] [...]: Loading nodelet /Plus2 of type nodelet_tutorial_math/Plus of type nodelet_tutorial_math/Plus to manager standalone_nodelet with the following remappings:
-
-process[Plus3-5]: started with pid [...]
-
-type is nodelet_tutorial_math/Plus
+Expected Output:
+> /Plus/in
+>
+> /Plus2/in
+>
+> /Plus2/out
+>
+> /Plus3/out
+>
+> /remapped_output
+>
+> /rosout
+>
+> /rosout_agg
+>
+> /standalone_nodelet/bond
 
 **pluginlib_tutorials:**
 
 /usr/lib/pluginlib_tutorials/polygon_loader
 
 Expected Output:
-[ INFO] [...]: Triangle area: 43.30
-[ INFO] [...]: Square area: 100.00
+>
+> [ INFO] [...]: Triangle area: 43.30
+>
+> [ INFO] [...]: Square area: 100.00
+
 
 **chatter:**
 
 roslaunch chatter_receiver sender_receiver.launch
+
+Expected Output:
 
 **TODO complete chatter examples**
