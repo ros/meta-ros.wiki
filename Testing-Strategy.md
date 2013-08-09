@@ -41,17 +41,42 @@ Do testing build for the target architectures:
 
 roscore
 
-**TODO roscpp examples**
+**roscpp_tutorials:**
 
 
+
+**rospy_tutorials:**
 
 roslaunch rospy_tutorials talker_listener.launch
 
-**TODO complete rospy examples**
+Expected Output: repeating
+[INFO] [WallTime: ...] /listenerI heard hello world ...
+[INFO] [WallTime: ...] hello world ...
+
+**nodelet_tutorials:**
 
 roslaunch nodelet_tutorial_math plus.launch
 
-**TODO complete common_tutorial examples**
+Expected Output:
+process[standalone_nodelet-2]: started with pid [...]
+[ INFO] [...]: Initializing nodelet with 1 worker thread.
+process[Plus-3]: started with pid [...]
+[ INFO] [...]: Loading nodelet /Plus of type nodelet_tutorial_math/Plus of type nodelet_tutorial_math/Plus to manager standalone_nodelet with the following remappings:
+[ INFO] [...]: /Plus/out -> /remapped_output
+process[Plus2-4]: started with pid [...]
+[ INFO] [...]: Loading nodelet /Plus2 of type nodelet_tutorial_math/Plus of type nodelet_tutorial_math/Plus to manager standalone_nodelet with the following remappings:
+process[Plus3-5]: started with pid [...]
+type is nodelet_tutorial_math/Plus
+
+**pluginlib_tutorials:**
+
+/usr/lib/pluginlib_tutorials/polygon_loader
+
+Expected Output:
+[ INFO] [...]: Triangle area: 43.30
+[ INFO] [...]: Square area: 100.00
+
+**chatter:**
 
 roslaunch chatter_receiver sender_receiver.launch
 
