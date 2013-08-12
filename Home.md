@@ -41,6 +41,7 @@ http://layers.openembedded.org/layerindex/layer/meta-ros/
 ## Developer Guidelines
 
 [Developer Guidelines](https://github.com/bmwcarit/meta-ros/wiki/Developer-Guidelines)
+[Guidelines for ROS recipes] (https://github.com/bmwcarit/meta-ros/wiki/Guidelines-for-ROS-recipes)
 
 ## Supporting Documents
 
