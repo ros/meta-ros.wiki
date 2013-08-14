@@ -52,6 +52,7 @@ Hence, the license chksum points is the line with the license tag.
 This is potentially unguarded, because further license tags could be added without causing a change of the license checksum.
 
 **TODO:** Example
+
 Hence on updates, the package.xml shall be rechecked for further new licenses.
 
 ### Source
