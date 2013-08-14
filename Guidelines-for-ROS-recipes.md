@@ -49,7 +49,7 @@ The exact license string in the recipes follows the OpenEmbedded conventions for
 
 Most if not all repositories and package do NOT contain a license file.
 Hence, the license chksum points is the line with the license tag.
-This is potentially unguarded, because further license tags could be added without the changing the license chksum.
+This is potentially unguarded, because further license tags could be added without causing a change of the license checksum.
 
 **TODO:** Example
 Hence on updates, the package.xml shall be rechecked for further new licenses.
@@ -65,13 +65,12 @@ If multiple packages in one repository, the SRC_URI, its hashes and S shall be i
 
 First, look for patches in the upstream development.
 
-As initial temporary solution include the patches in the package name's directory.
+As initial temporary solution include your own patches in the package name's directory.
 
 **TODO:** Example
 
 However, submit the patch as pull request to the ROS repository as well.
-As soon, as they are included in the upstream repository, replace the local patches by references to the upstream commits and their hashes.
-
+As soon, as they are included in the upstream repository, replace the local patches by patch files of the upstream commits.
 
 This simplifies updates: When another developer updates the package, he can immediately check if the patch has been included in the new version by looking at the changesets of the new version.
 
