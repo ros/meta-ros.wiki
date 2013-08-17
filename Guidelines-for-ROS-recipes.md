@@ -8,20 +8,32 @@ In pull request, these shall be checked by the reviewer and divergence from the 
 The ROS community structures the ROS software packages using github's features with the three levels: organisations, repositories and packages.
 
 ROS Packages are the atomic elements of the ROS software.
-The source code of one or multiple ROS packages are contained in git repository.
+The source code of one or multiple ROS packages are contained in a git repository.
+If only one package is stored in the repository, the package is usually simply located in the root directory.
 In case of multiple packages in one repository, the packages are in organized in subdirectories:
 Commonly, a package is located in a subdirectory with the package's name.
 
 Multiple repositories related to common large areas of development are gathered in common organisations.
 
 Three examples are:
-**TODO:** Example
+
+* genmsg
+
+* common_msgs
+
+* image_common
+
 
 **TODO:** Versioning
 
-Implications to the meta-ros organisation
+Archives of the source code repositories are released with version numbers.
+As these archives contain the whole repository, the packages in one repository always share the same version number and the same archive file.
 
-Currently, we use the repository structure for the recipes in meta-ros, but we do not use the organisation structure.
+**TODO: Example**
+
+### Implications to the meta-ros organisation
+
+Currently, we use the repository structure for the recipes in meta-ros, but we do not use the organisation structure. The recipes for ROS packages are in the directory recipes-ros.
 
 **TODO:** Explain the term "matching"
 
