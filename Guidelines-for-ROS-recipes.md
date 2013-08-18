@@ -3,7 +3,7 @@
 Here, we provide guidelines that we would like the recipes in the meta-ros layer to follow.
 In pull request, these shall be checked by the reviewer and divergence from the guidelines shall be discussed in order to improve the consistency of the layer and to refine the guidelines here.
 
-## Directory structure and files
+## General ROS structure and meta data
 
 The ROS community structures the ROS software packages using github's features with the three levels: organisations, repositories and packages.
 
@@ -17,21 +17,20 @@ Multiple repositories related to common large areas of development are gathered 
 
 Three examples are:
 
-* genmsg
+* genmsg: The package genmsg is contained in the repository genmsg under the organization ros. The genmsg repository only contains the genmsg package, which is stored in the root directory of the repository.
 
-* common_msgs
+* common_msgs: The common_msgs repository under the organization ros contains 9 packages () and 1 meta-package named common_msgs. The 9 packages and the 1 meta-package are in subdirectories, e.g. the package nav_msgs is in the subdirectory nav_msgs of the root directory.
 
-* image_common
+* image_common: The image_common repository under the organization ros-perception contains 4 packages () and 1 meta-package named image_common. The 4 packages and the 1 meta-package are also located in subdirectories.
 
-
-**TODO:** Versioning
+### Versions
 
 Archives of the source code repositories are released with version numbers.
-As these archives contain the whole repository, the packages in one repository always share the same version number and the same archive file.
+As these archives contain the whole repository, the packages in one repository always share the same version number and the same archive file. Furthermore, the version number is also stored in the package.xml files of the packages.
 
 **TODO: Example**
 
-### Implications to the meta-ros organisation
+## Directory Structure and Files
 
 Currently, we use the repository structure for the recipes in meta-ros, but we do not use the organisation structure. The recipes for ROS packages are in the directory recipes-ros.
 
@@ -40,6 +39,8 @@ In recipes-ros, there are further subdirectories. The subdirectories' names foll
 In ROS, the package names are all lower-case letters and the underscore letter ("_") is used to seperate words; hyphens are not used in the package name.
 In bitbake, the underscore letter ("_") is used to seperate the recipe base name and the version number.
 As the underscore letter has special meaning in bitbake, the recipe name is the ROS package name with all underscore letters replaced by hyphens.
+
+**TODO: Example**
 
 If multiple packages are in one repository, use an .inc file that is named matching the repository name.
 
@@ -52,15 +53,14 @@ Some of the content of a ROS recipe is extracted from the package.xml file in th
 ### Description
 
 Description line is the first sentence of the description in the package.xml.
-
-**TODO:** Section, homepage, summary
+Section is always set to devel; homepage and summary are currently omitted even if they are available.
 
 ### License
 
 The license corresponds to the license in the package.xml.
 The exact license string in the recipes follows the OpenEmbedded conventions for license names.
 
-Most if not all repositories and package do NOT contain a license file.
+Most if not all repositories and packages do NOT contain a license file.
 Hence, the license chksum points is the line with the license tag.
 This is potentially unguarded, because further license tags could be added without causing a change of the license checksum.
 
@@ -70,6 +70,7 @@ Hence on updates, the package.xml shall be rechecked for further new licenses.
 
 ### Source
 **TODO:** Conventions for SRC_URI, SRC_URI md5sum and sha256sum and downloadfilename 
+
 
 If multiple packages in one repository, the SRC_URI, its hashes and S shall be included in the common .inc file of that repository.
 
