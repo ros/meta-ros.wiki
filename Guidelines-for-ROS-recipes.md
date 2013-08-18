@@ -35,10 +35,11 @@ As these archives contain the whole repository, the packages in one repository a
 
 Currently, we use the repository structure for the recipes in meta-ros, but we do not use the organisation structure. The recipes for ROS packages are in the directory recipes-ros.
 
-**TODO:** Explain the term "matching"
+In recipes-ros, there are further subdirectories. The subdirectories' names follow the repository names of the ROS packages. In these subdirectories are the recipes which follow the ROS package name they provide.
 
-Directory name matches the repository name.
-The recipe name matches the package name.
+In ROS, the package names are all lower-case letters and the underscore letter ("_") is used to seperate words; hyphens are not used in the package name.
+In bitbake, the underscore letter ("_") is used to seperate the recipe base name and the version number.
+As the underscore letter has special meaning in bitbake, the recipe name is the ROS package name with all underscore letters replaced by hyphens.
 
 If multiple packages are in one repository, use an .inc file that is named matching the repository name.
 
