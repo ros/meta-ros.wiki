@@ -1,6 +1,6 @@
 # Proposed **Superflore** OE Recipe Generation Scheme
 
-Revision: 5  Published: 2019-03-19
+Revision: 6  Published: 2019-03-20
 
 ## General
 - It appears that the ros-intrastructure convention is to have the data for all of the releases (ROS calls them "distros")
@@ -20,12 +20,10 @@ recipes-{ros,ros2}/<COMPONENT>/
     <COMPONENT>-<PV>_common.inc     # Additional metadata and overrides only for version <PV> of all packages built from <COMPONENT>.
     files/*.patch
     <BPN1>.inc                      # Additional metadata and overrides only for <BPN1>.
-    <BPN1>-<PV>.inc                 # Override of ROS_BUILD_TYPE only for version <PV> of <BPN1>.
-    <BPN1>_<PV>.bbappend            # Additional metadata and overrides only for version <PV> of <BPN1>.
+    <BPN1>-<PV>.inc                 # Additional metadata and overrides only for version <PV> of <BPN1>.
     <BPN1>/*.patch
     <BPN2>.inc                      # Additional metadata and overrides only for <BPN2>.
-    <BPN1>-<PV>.inc                 # Override of ROS_BUILD_TYPE only for version <PV> of <BPN2>.
-    <BPN2>_<PV>.bbappend            # Additional metadata and overrides only for version <PV> of <BPN2>.
+    <BPN1>-<PV>.inc                 # Additional metadata and overrides only for version <PV> of <BPN2>.
     <BPN2>/*.patch
     ...
 
@@ -46,13 +44,14 @@ conf/generated-<ROSDISTRO>.conf
 - `<COMPONENT>` = `<ROSDISTRO>-cache.repositories.<COMPONENT>`
 - `<PV>` = `<ROSDISTRO>-cache.repositories.<COMPONENT>.release.version`
 - `<BPN1>`,`<BPN2>`, ... = `<ROSDISTRO>-cache.repositories.<COMPONENT>.release.packages[]`
-- The `.inc` and `.bbappend` files are where additional metadata for and overrides to the settings in the generated recipe are
-  placed. The `.bb` and `.bbappend` have a `<PV>` suffix because `meta-ros` needs to support multiple ROS releases/distros =>
-  multiple versions of the files will exist under `recipes-{ros,ros2}` (but only those for one version will be selected by the
-  single `<BPN>_<PV>.bb` under `generated-recipes-<ROSDISTRO>`. The `.bbappend` is where most metadata that will need to be
-  checked for validity with each new `<PV>` is placed, eg, the patch files that are appended to `SRC_URI`.
+- The `.inc` files are where additional metadata for and overrides to the settings in the generated recipe are placed.
+  `<BPN>-<PV>.inc` is where the metadata that will need to be checked for validity with each new `<PV>` is placed, eg, the patch
+  files that are appended to `SRC_URI`.
 - `_<ROS_DISTRO_EDITION>` and `_<ROSDISTRO>` overrides can be used on variables in these files.
-- `*-<PV>*.inc` and `*_<PV>.bbappend` files are never removed so that recipes generated from any version downloaded from
+- The generated `.bb` files have a `<PV>` suffix because `meta-ros` needs to support multiple ROS releases/distros, therefore
+  multiple versions of the `*-<PV>*.inc` files will exist under `recipes-{ros,ros2}` (but only those for one version will be
+  selected by the single `<BPN>_<PV>.bb` under `generated-recipes-<ROSDISTRO>`.
+- The `*-<PV>*.inc` files are never removed so that recipes generated from any version downloaded from
   `http://repo.ros2.org/rosdistro_cache/<ROSDISTRO>-cache.yaml.gz` will continue to work.
 - The `_common` suffix has been added to the basenames of the `<COMPONENT>*.inc` files because many components that generate
   multiple packages have one with the same name as the component. `-common` was not used because several components build packages
@@ -155,7 +154,7 @@ ROS_SF_GENERATION_SCHEME = "1"
 ## Manually Created Files under `recipes-{ros,ros2}`
 
 - Metadata that will need to be checked for validity with each new `<PV>`, especially the appending of patch files to `SRC_URI`,
-  is always placed in `<BPN>_<PV>.bbappend`
+  is always placed in `<BPN>-<PV>.inc`
 - Other metadata that is expected to be constant across versions, eg, inheriting of additional bbclasses, overridding of generated
   variable values, overridding or appending to tasks, are placed in the appropriate `.inc` file.
 
@@ -173,12 +172,7 @@ ROS_RECIPES_TREE = "recipes-ros"    # If <COMPONENT> is under recipes-ros.
 ### `<BPN>.inc`
 - Additional metadata and overrides only for package `<BPN>`.
 
-### `<BPN>_<PV>.inc`
-- Allows for the extremely unusual case where ROS_BUILD_TYPE needs to be overridden only for version <PV> of <BPN>
- (`ROS_RECIPES_TREE` must be overridden in `<COMPONENT>_common.inc`).
-- Everything else that's per version `<PV>` of package `<BPN>` is placed in `<BPN>_<PV>.bbappend`.
-
-### `<BPN>_<PV>.bbappend`
+### `<BPN>-<PV>.inc`
 - Additional metadata and overrides only for version `<PV>` of package `<BPN>`.
 
 ``` bitbake
@@ -249,8 +243,8 @@ inherit ${ROS_DISTRO_EDITION}
 - Support reading from a locally generated `<ROSDISTRO>-cache.yaml` so that recipes can be generated for the packages in a distro
   prior to a file for it being added to <http://repo.ros2.org/rosdistro_cache/>.
 - Better handling of formatting in `<description>` when generating `DESCRIPTION`.
-- Figure out how to use `PKGCONFIG` to conditionally generate dependencies on the components and packages that were skipped by
-  default in ROS_SF_GENERATION_SCHEME 1.
+- Figure out how to use `DISTRO_FEATURES` and `PKGCONFIG` to conditionally generate dependencies on the components and packages
+  that were skipped by default in ROS_SF_GENERATION_SCHEME 1.
 
 ## Milestones
 
@@ -261,14 +255,14 @@ inherit ${ROS_DISTRO_EDITION}
 - Create new branch `[superflore-bouncy]` from `[devel]` of <https://github.com/lgsvl/meta-ros2-lgsvl> and `git mv`
   `recipes-{ros,ros2}` to `prev-recipes-{ros,ros2}`
 - Use these branches when building `webos-image` from `[devel]` of <https://github.com/lgsvl/build-ros2-lgsvl> (Birdbird Bot).
-- Migrate patches, etc. from `prev-recipes-{ros,ros2}` to `<BPN>_<PV>.bbappend` under `recipes-{ros,ros2}`. Create `.inc` files
+- Migrate patches, etc. from `prev-recipes-{ros,ros2}` to `<BPN>-<PV>.inc` under `recipes-{ros,ros2}`. Create other `.inc` files
   where necessary, especially for build tools. Only do for the packages needed for `webos-image`. When everything has been
   migrated. `git rm -r prev-recipes-{ros,ros2}`.
 - ~~Create recipes for system packages that do not appear in <https://layers.openembedded.org/layerindex/branch/morty/recipes/>.~~
   NO: There are already recipes for all of the system packages that Beanbird Bot needs (although some of them may reside in
   `meta-ros2-lgsvl`).
-- Enhance `mcf` to recognize an optional 6th element of the tuple that defines a layer that will contain statements(s) that are
-  appended to the `conf/bblayers.cconf` that it generates.
+- Enhance `mcf` to recognize an optional `BblayersConfExtraLines` variable in `weboslayers.py` that will contain a tuple of
+  strings to be appended to the `conf/bblayers.conf` that it generates.
 - Done when the image for Birdbird Bot works.
 
 ### Milestone 2: ROS Core on Raspberry Pi (ROS 2 crystal and OE-core thud)
@@ -280,7 +274,7 @@ inherit ${ROS_DISTRO_EDITION}
   the generated recipes.
 - Add a remote named `meta-ros2` pulling from <https://github.com/lgsvl/meta-ros>. Merge in the changes in `recipes-{ros,ros2}`
   from its `[superflore-bouncy]` branch. Update for the new version of ROS packages in crystal.
-- Migrate patches, etc. to `<BPN>_<PV>.bbappend` under `recipes-{ros,ros2}`.C reate `.inc` files where necessary, especially for
+- Migrate patches, etc. to `<BPN>-<PV>.inc` under `recipes-{ros,ros2}`. Create other `.inc` files where necessary, especially for
   build tools. Only do for packages needed for `core-image-ros-roscore` for a Raspberry Pi.
 - Create recipes for system packages that do not appear in <https://layers.openembedded.org/layerindex/branch/thud/recipes/>.
   Add them to the appropriate `recipes-*` tree.
@@ -289,13 +283,19 @@ inherit ${ROS_DISTRO_EDITION}
 
 ### Milestone 3: All packages on Raspberry Pi (ROS 2 crystal and OE-core thud)
 - For the remainder of the packages whose recipes are generated by **superflore**, create any necessary patches and add them
-  and any other metadata to `<BPN>_<PV>.bbappend` under `recipes-{ros,ros2}`. Create `.inc`-s where necessary. Update
+  and any other metadata to `<BPN>-<PV>.inc` under `recipes-{ros,ros2}`. Create other `.inc`-s where necessary. Update
   `packagegroup-ros-world` and `packagegroup-ros2-world` to contain all of them.
 - The unprefixed `<ROS_BUILD_TYPE>.bbclass` files should no longer be referenced anywhere => do `git mv`-s to rename them to
   `ros_<ROS_BUILD_TYPE>.bbclass`.
 - Done when the remainder of the packages in `meta-ros` cross-build successfully for Raspberry Pi.
 
 ## Change Log
+
+Revision 6
+- Don't use `<BPN>_<PV>.bbappend` files because **bitbake** complains when there isn't a matching `<BPN>_<PV>.bb`. Instead, place
+  everything that will need to be checked for validity with each new `<PV>` in `<BPN>-<PV>.inc`.
+- Instead of having `mcf` recognize an optional 6th element to the layer defintion tuple in `weboslayers.py`, have it recognize an
+  optional `BblayersConfExtraLines` variable.
 
 Revision 5
 - Change the names of the `.inc` files common to a component to have a `_common` suffix instead of `-common`. This must be done
