@@ -1,119 +1,139 @@
 # OpenEmbedded Build Instructions
 
-Revision: 3  Published: 2019-04-29
+Revision: 4 Published: 2019-06-01
 
-**NOTE: This page will eventually be merged into `meta-ros/README.md`.**
+These instructions are for building ROS 2 **crystal** using OpenEmbedded **morty** on Ubuntu **bionic**.
 
-These instructions are for building ROS 2 **crystal** using OpenEmbedded **thud** on Ubuntu 18.04.
+Although recipes for **dashing** appear in `meta-ros`, `ros-core` doesn't yet build. When it does, `conf/ros2-dashing.mcf` and
+`conf/webos-dashing.mcf` will be added.
+
+The migration to OpenEmbedded **thud** is expected to be completed by the end of 2019-06.
 
 ## Build Environment Setup
 
-- Setup **bitbake** and OE-Core using a separate disk for the Yocto build artifacts. Note that the upstream HEAD of the `[thud]`
-  and `[1.40]` branches can be updated at any time.
+- Setup **bitbake** and OE-Core using a separate disk for the Yocto build artifacts (~100GB required).
 
     ``` sh
-    # Prerequisites from https://www.yoctoproject.org/docs/2.6.1/mega-manual/mega-manual.html#ubuntu-packages
+    # Prerequisites
     sudo apt-get install gawk wget git-core diffstat unzip texinfo gcc-multilib \
-         build-essential chrpath socat cpio python python3 python3-pip python3-pexpect \
-         xz-utils debianutils iputils-ping
-    R=$PWD
-    git clone -b 1.40 git://git.openembedded.org/bitbake
-    git clone -b thud git://git.openembedded.org/openembedded-core
-    mkdir -p <YOCTO-ARTIFACTS-DISK>/BUILD
-    ln -s <YOCTO-ARTIFACTS-DISK>/BUILD build
+            build-essential chrpath socat cpio python python3-pip python3-pexpect \
+            xz-utils debianutils iputils-ping \
+            g++-multilib locales lsb-release python3-distutils time
+    sudo locale-gen en_US.utf8
+
+    # Set up the build tree
+    dir=/absolute/path/to/directory/on/separate/disk
+    mkdir -p $dir/BUILD
+    ln -snf $dir/BUILD build
+    mkdir conf
+    ln -snf $PWD/conf build/.
+
+    # The branch for OpenEmbedded "thud" is not yet available. In the meantime, use a draft of the branch for "morty".
+    git clone -b morty-draft git@github.com:ros/meta-ros
+    cp meta-ros/files/*.mcf conf/.
+
+    # Select one based on the DISTRO you wish to build:
+    # cfg=conf/ros2-crystal.mcf
+    # cfg=conf/webos-crystal.mcf
+    meta-ros/scripts/mcf -f $cfg
+
     source openembedded-core/oe-init-build-env
-    # Current directory is now <YOCTO-ARTIFACTS-DISK>/BUILD .
-    mv conf $R/.
-    ln -s $R/conf .
-    cd $R
+    # The current directory is now $dir/BUILD, return to the original.
+    cd -
     ```
-
-- Add this to the bottom of `conf/bblayers.conf`:
-
-    ``` bitbake
-    BBLAYERS_FETCH_DIR = "${COREBASE}/.."
-
-    ROS_DISTRO = "crystal"
-    ```
-
-- Add the dependent layers from `LAYERDEPENDS_ros-layer` to `conf/bblayers.conf`:
-
-    ``` sh
-    bitbake-layers layerindex-fetch -b thud meta-python    # Satisfies the meta-oe layer dependency
-    bitbake-layers layerindex-fetch -b thud meta-qt5
-    ```
-
-    ``` sh
-    bitbake-layers show-layers
-    layer                 path                                      priority
-    ==========================================================================
-    meta                  <$R>/openembedded-core/meta               5
-    meta-oe               <$R>/meta-openembedded/meta-oe            6
-    meta-python           <$R>/meta-openembedded/meta-python        7
-    meta-qt5              <$R>/meta-qt5                             7
-    ```
-
-- Fix up the checkouts of the repos (the `-b` flag to `bitbake-layers` is ineffectual):
-
-    ``` sh
-    cd meta-openembedded; git checkout thud; cd -
-    cd meta-qt5; git checkout thud; cd -
-    ```
-
-- Clone `lgsvl/meta-ros2[thud-superflore-crystal]` and add it to `BBLAYERS`:
-
-    ``` sh
-    git clone -b thud-superflore-crystal git@github.com:lgsvl/meta-ros2.git meta-ros
-    bitbake-layers add-layer meta-ros
-    ```
-
-  (Until the commits have been finalized and merged into `lgsvl/meta-ros2[thud-superflore-crystal]`, you should clone from
-  the rebaseable branch `herb-kuta-lge/meta-ros2[r.hk/thud-superflore-crystal]`.)
 
 - Add this to the bottom of `conf/local.conf`:
 
     ``` bitbake
-    ROS_YOCTO_ARTIFACTS = "<YOCTO-ARTIFACTS-DISK>"
+    #
+    # Local additions
+    #
 
-    # BUILDHISTORY_DIR is kept under TOPDIR
+    # Uncomment this if you configured with ros2-crystal.mcf:
+    # DISTRO = "ros2"
+    # Uncomment this if you configured with webos-crystal.mcf:
+    # DISTRO = "webos"
+
+    # Uncomment one:
+    # MACHINE = "qemux86"
+    # MACHINE = "raspberrypi3"
+
+    ROS_YOCTO_ARTIFACTS = "/absolute/path/to/directory/on/separate/disk"
 
     DL_DIR = "${ROS_YOCTO_ARTIFACTS}/downloads"
     SSTATE_DIR = "${ROS_YOCTO_ARTIFACTS}/sstate-cache"
     TMPDIR = "${ROS_YOCTO_ARTIFACTS}/BUILD/tmp"
 
-    MACHINE = "qemuarm64"
+    # As recommended by https://www.yoctoproject.org/docs/2.6.2/mega-manual/mega-manual.html#var-BB_NUMBER_THREADS
+    # and https://www.yoctoproject.org/docs/2.6.2/mega-manual/mega-manual.html#var-PARALLEL_MAKE
+    BB_NUMBER_THREADS = "${@min(int(bb.utils.cpu_count()), 20)}"
+    PARALLEL_MAKE = "-j ${BB_NUMBER_THREADS}"
 
+    # Special setting for "pcl" -- see meta-ros/recipes-extended/pcl/pcl_1.8.1.bb
     PARALLEL_MAKE_pn-pcl = "-j <ROUND(<RAM-in-GB>/5)>"
     ```
 
-## Build `core-image-ros-roscore`
+## Building Images
+
+### `DISTRO = ros2` Images
+
+#### `core-image-ros-roscore`
+
+This image contains just the ROS "core".
 
 ``` sh
-cd -P build; bitbake core-image-ros-roscore
+source openembedded-core/oe-init-build-env
+cd -
+bitbake core-image-ros-roscore
 ```
+#### `core-image-ros-world`
 
-## Build `core-image-ros-world`
+By default, this image contains all of the "non-optional" ROS packages. In the future, you will be able to include
+"optional" ones by setting `DISTRO_FEATURES` in `conf/local.conf`.
 
 ``` sh
-cd -P build; bitbake core-image-ros-world
+source openembedded-core/oe-init-build-env
+cd -
+bitbake core-image-ros-word
 ```
 
-## Building for Raspberry Pi
+### `DISTRO = webos` Images
 
-- Add the Raspberry Pi meta layer and switch it to the correct branch  (the `-b` flag to `bitbake-layers` is ineffectual):
+#### `webos-image-ros-roscore`
 
-    ``` sh
-    bitbake-layers layerindex-fetch -b thud meta-raspberrypi
-    cd thud meta-raspberrypi; git checkout thud; cd -
-    ```
+This webOS OSE image contains just the ROS "core".
 
-- Change the value of `MACHINE` in `conf/local.conf`:
+``` sh
+source openembedded-core/oe-init-build-env
+cd -
+bitbake webos-image-ros-roscore
+```
+#### `webos-image-ros-world`
 
-    ``` bitbake
-    MACHINE = "raspberrypi3"
-    ```
+By default, this webOS OSE image contains all of the "non-optional" ROS packages. In the future, you will be able to include
+"optional" ones by setting `DISTRO_FEATURES` in `conf/local.conf`.
+
+``` sh
+source openembedded-core/oe-init-build-env
+cd -
+bitbake webos-image-ros-roscore
+```
+
+## Usage Notes
+
+- These images default to being non-production: the `root` account has no password.
+
+- In order to run ROS components, you must set up a ROS workspace by issuing:
+
+  ``` sh
+  source ros_setup
+  ```
 
 ## Change Log
+
+### Revision 4
+- Revise for the inclusion of `mcf` in `meta-ros`.
+- Add support for using webOS OSE as the OpenEmbedded `DISTRO`.
 
 ### Revision 3
 - Add a step to install the prerequisites.
