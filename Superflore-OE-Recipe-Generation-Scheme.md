@@ -1,6 +1,6 @@
-# Proposed **Superflore** OE Recipe Generation Scheme
+# **Superflore** OE Recipe Generation Scheme
 
-Revision: 32  Published: 2019-06-03
+Revision: 33  Published: 2019-06-03
 
 ## General
 
@@ -1070,6 +1070,9 @@ include ${PN}-${ROS_DISTRO}.inc
    be added to the images?
 
 ## Change Log
+
+### Revision 33
+- This document is no longer a proposal => drop "Proposed" from its title.
 
 ### Revision 32
 - Redefine _baseline platform_ to be a value of `<ROS_DISTRO>-cache.distribution_file.release_platforms`, ie, it now contains the
