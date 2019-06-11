@@ -1,6 +1,6 @@
 # OpenEmbedded Build Instructions
 
-Revision: 5 Published: 2019-06-06
+Revision: 6 Published: 2019-06-13
 
 These instructions are for building ROS 2 **crystal** using OpenEmbedded **morty** on Ubuntu **bionic**.
 
@@ -72,7 +72,7 @@ Additional information on `meta-ros` can be found in
 
     DL_DIR = "${ROS_COMMON_ARTIFACTS}/downloads"
     SSTATE_DIR = "${ROS_COMMON_ARTIFACTS}/sstate-cache"
-    TMPDIR = "${ROS_COMMON_ARTIFACTS}/BUILD-${DISTRO}"
+    TMPDIR = "${ROS_COMMON_ARTIFACTS}/BUILD-${DISTRO}-${ROS_DISTRO}"
     # Don't add the libc variant suffix to TMPDIR.
     TCLIBCAPPEND := ""
 
@@ -146,7 +146,7 @@ bitbake webos-image-ros-roscore
   ``` sh
   # Select a configuration based on the value of DISTRO in conf/local.conf:
   # cfg=ros2-crystal.mcf
-  # cfg=/webos-crystal.mcf
+  # cfg=webos-crystal.mcf
   meta-ros/scripts/mcf -f conf/$cfg
 
   # If there happens to be a new version of $cfg in meta-ros, update conf/$cfg and rerun:
@@ -159,6 +159,10 @@ bitbake webos-image-ros-roscore
   ```
 
 ## Change Log
+
+### Revision 6
+- Problems have been observed when `TMPDIR` is shared between `ROS_DISTRO`-s => include `-${ROS-DISTRO}` in its value.
+- Fix typo.
 
 ### Revision 5
 - Update the plans for **dashing** support.
