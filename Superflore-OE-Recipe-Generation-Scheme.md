@@ -1,6 +1,6 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 34  Published: 2019-06-13
+Revision: 35  Published: 2019-06-13
 
 ## General
 
@@ -805,6 +805,7 @@ include ${PN}-${ROS_DISTRO}.inc
 
 ## Defer Until ROS_SUPERFLORE_GENERATION_SCHEME 2
 
+- Building packages from a ROS 1 distro for inclusion with a ROS 2 distro.
 - Generation of recipes that use the Git fetcher or fetch developer uploaded releases instead of fetching the GitHub archive
   tarballs (whose checksums are not guaranteed to stay the same). See
   [here](http://lists.openembedded.org/pipermail/openembedded-devel/2019-May/199646.html). Eventually, `meta-ros` will use a
@@ -1063,19 +1064,15 @@ include ${PN}-${ROS_DISTRO}.inc
 1. Should the commits to `meta-ros` be required to have a `Signed-off-by:` line (see
    [here](https://discourse.ros.org/t/starting-to-enforce-developer-certificate-of-origin-dco-for-some-ros-2-repos/7420))?
 1. Should the ROS packages be installed under `/opt/ros/<ROS_DISTRO>` or folded into the rest of the OS under `/usr`? If the
-   latter, then what one needs to issue before using any ROS commands would be `. ros_setup.<SHELL>`.
+   latter, then where should what the `*-vendor` packages install be placed?
 1. Does `rosdep init; rosdep update` need to be run to use the ROS 1 or ROS 2 runtimes? (For ROS 1,
    [this](http://wiki.ros.org/action/fullsearch/Installation/Ubuntu#melodic.2BAC8-Installation.2BAC8-Ubuntu.Initialize_rosdep)
    states "yes". For ROS 2, it's not mentioned [here](https://index.ros.org/doc/ros2/Installation/Linux-Install-Debians/), so that
    implies  "no".)
-2. Should there be separate branches in `meta-ros` for each OE-Core release, or should `[master]` attempt to support them all
-   (perhaps with manual instructions similar to those
-   [here](https://github.com/bmwcarit/meta-ros/blob/master/README.md#dependencies-on-recent-commits) ). One problem with the
-   latter approach is that there would have to be recipes for multiple versions of the platform packages (so as to match those in
-   the version of Ubuntu supported by ROS_DISTRO) and `PERFERRED_VERSION_<PN>`-s added to the older
-   `*-preferred-versions.inc`-s to select the correct one. **DECISION:** Have separate branches in `meta-ros` for each OE-Core
-   release. This will allow the layer to be able to achieve "Yocto Project Compatible" status (as can be inferred from the
-   program's [registration page](https://www.yoctoproject.org/ecosystem/branding/compatible-registration/) ).
+2. Should there be separate branches in `meta-ros` for each OE-Core release, or should `[master]` attempt to support them all.
+   **DECISION:** Have separate branches in `meta-ros` for each OE-Core release. This will allow the layer to be able to achieve
+   "Yocto Project Compatible" status (as can be inferred from the program's
+   [registration page](https://www.yoctoproject.org/ecosystem/branding/compatible-registration/) ).
 3. Are there some packages whose nature is such that it doesn't make sense to build them with OE?, ie, they would never be run on
    an actual robot.
 4. Is the specified metadata versioning convention acceptable? -- see [here](#confros-distroros-distroconf-new).
@@ -1160,6 +1157,10 @@ include ${PN}-${ROS_DISTRO}.inc
    be added to the images?
 
 ## Change Log
+
+### Revision 35
+- Add a new item to the list for ROS_SUPERFLORE_GENERATION_SCHEME 2 concerning adding ROS 1 packages to a ROS 2 distro build.
+- Tweak the descriptons of several of the issues.
 
 ### Revision 34
 - Reformulate the milestones for the release of **dashing** and the change to add support for using webOS OSE as an OE `DISTRO`.
