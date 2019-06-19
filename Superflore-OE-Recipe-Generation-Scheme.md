@@ -1,6 +1,6 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 35  Published: 2019-06-13
+Revision: 36  Published: 2019-06-19
 
 ## General
 
@@ -24,11 +24,23 @@ Revision: 35  Published: 2019-06-13
   created recipes for which there **is** a generated equivalent will initially be moved to `v1-recipes-{ros1,ros2}` and eventually
   removed.
 - **superflore** uses `http://repo.ros2.org/rosdistro_cache/<ROS_DISTRO>-cache.yaml.gz` (or
-  `http://repositories.ros.org/rosdistro_cache/<ROS_DISTRO>-cache.yaml.gz`) and the files under `/etc/ros/rosdep/sources.list.d`
-  as inputs. Unfortunately, the `<ROS_DISTRO>-cache.yaml.gz` files aren't versioned, so there's no choice but to always use the
-  current one, and to drop support for previous ones. Also, these files are periodically regenerated even if there are no changes.
+  `http://repositories.ros.org/rosdistro_cache/<ROS_DISTRO>-cache.yaml.gz`) as input. Unfortunately, the
+  `<ROS_DISTRO>-cache.yaml.gz` files aren't versioned, so there's no choice but to always use the current one, and to drop support
+  for previous ones. Also, note that these files are periodically regenerated even if there are no changes. **superflore** only
+  uses the current `meta-ros` to determine the changes to the versions of packages.
+- The summary line of the commit **superflore** creates is:
+
+        {<ROS_DISTRO>} Sync to <ROS_DISTRO>-cache.yaml as of <DATETIME>
+
+  The body of the commit message contains the command line used and a list of the packages changed. **superflore** pushes the
+  commit to an upstream branch named `superflore/<DATETIME>` and creates a draft pull request for the repo and branch specified by
+  the values given for `--upstream-repo` and `--upstream-branch` with a title and description duplicating the commit message, but
+  with Markdown formatting added.
+- **superflore** enforces generating recipes for a single ROS_DISTRO at a time.
 - In order to reduce the number of recipes for Python platform packages that will need to be manually created, the optional use of
   Python 3 with ROS 1 will not be supported.
+- Commits that are specific to a particular ROS_DISTRO have `{<ROS_DISTRO>} ` at the beginning of their summary lines.
+- Commits that are specific to a particular OE release have `[<OE RELEASE>] ` at the beginning of their summary lines.
 - By default, you will need to `source ros_setup.<SHELL>` before using ROS. This can be done implicitly for login shells by adding
   `DISTRO_FEATURES += "ros-implicit-workspace"` to your `conf/local.conf`.
 
@@ -105,16 +117,17 @@ files/<ROS_DISTRO>/superflore-change-summary.txt
   packages. The generated recipes will check if `<BPN>-native` appears in this list, and if it does, set `BBCLASSEXTEND` to
   `native`.
 - Rename the **superflore** entry point `superflore-gen-meta-pkgs` to `superflore-gen-oe-recipes`.
-- **superflore** implements the semantics of `rosdep --skip-keys "<PACKAGES-TO-SKIP>"`, where `<PACKAGES-TO-SKIP>` depends on
-  ROS_DISTRO. ~~The starting point for `<PACKAGES-TO-SKIP>` are those listed here as the value for the `--skip-keys` option:
-  <https://github.com/ros2/ros2_documentation/blob/master/source/Installation/Linux-Development-Setup.rst#install-dependencies-using-rosdep>.~~
-  The skip list for **bouncy** is: `console_bridge`. Use an empty skip list for **crystal** and **dashing**. Place these packages
-  in the skip list for **melodic**:
-    - catkin_virtualenv: Requires Python 3; it is not used any other ROS 1 package.
-    - flatbuffers: It is a fork of https://github.com/google/flatbuffers that's not used by any other ROS 1 package.
-    - iirob_filters: It has a dependency on `rosparam_handler` for which there isn't an entry in `melodic-cache.yaml` nor
-      `base.yaml` nor `python.yaml` nor `ruby.yaml`; it is not used by any other ROS 1 package.
-    - octovis: It has dependencies on Qt4 packages; it is not used by any other ROS 1 package.
+- **superflore** implements the semantics of `rosdep --skip-keys "<PACKAGES-TO-SKIP>"`, where the `<PACKAGES-TO-SKIP>` list that
+  must be specified whenever **superflore** is run depends on ROS_DISTRO:
+    - **melodic**:
+        - catkin_virtualenv: Requires Python 3; it is not used by any other ROS 1 package.
+        - flatbuffers: It is a fork of <https://github.com/google/flatbuffers> that's not used by any other ROS 1 package.
+        - iirob_filters: It has a dependency on `rosparam_handler` for which there isn't an entry in `melodic-cache.yaml` nor
+          `base.yaml` nor `python.yaml` nor `ruby.yaml`; it is not used by any other ROS 1 package.
+        - octovis: It has dependencies on Qt4 packages; it is not used by any other ROS 1 package.
+    - **bouncy**: console_bridge
+    - **crystal**: (empty)
+    - **dashing**: (empty)
 - Enhance the `--upstream-repo` option to `superflore-gen-oe-recipes` to allow the specification of the branch from which to
   fetch.
 - First line of generated files is always: `# Generated by superflore -- DO NOT EDIT`
@@ -164,9 +177,9 @@ DESCRIPTION = "<description-with-XHTML-expanded>"
 AUTHOR =  "<maintainer>"                    # <maintainer> more closely matches the semantics of AUTHOR than <author>.
 ROS_AUTHOR = "<author>"                     # If no <author> item, don't output this line.
 HOMEPAGE = "<url>"
-SECTION = "[as generated by current superflore]"
-LICENSE = "[as generated by current superflore except spaces and punctuation other than '-', '_', '.' converted to hyphens]"
-LIC_FILES_CHKSUM "[as generated by current superflore]"
+SECTION = "[as generated by superflore v0.2.1]"
+LICENSE = "[as generated by superflore v0.2.1, except spaces and punctuation other than '-', '_', '.' converted to hyphens]"
+LIC_FILES_CHKSUM "[as generated by superflore v0.2.1]"
 
 ROS_CN = "<ROS-COMPONENT>"                  # As found in ROS_DISTRO/cache.yaml, ie, underscores NOT converted to hyphens.
 ROS_BPN = "<ROS-PKG>"
@@ -206,11 +219,11 @@ DEPENDS += "${ROS_EXPORT_DEPENDS} ${ROS_BUILDTOOL_EXPORT_DEPENDS}"
 
 RDEPENDS_${PN} += "${ROS_EXEC_DEPENDS}"
 
-SRC_URI = "[as generated by current superflore]"
-SRC_URI[md5sum] = "[as generated by current superflore]"
-SRC_URI[sha256sum] = "[as generated by current superflore]"
+SRC_URI = "[as generated by superflore v0.2.1]"
+SRC_URI[md5sum] = "[as generated by superflore v0.2.1]"
+SRC_URI[sha256sum] = "[as generated by superflore v0.2.1]"
 
-S = "[as generated by current superflore]"
+S = "[as generated by superflore v0.2.1]"
 
 ROS_COMPONENT_TYPE = "${@ros_distro__get_component_type('<COMPONENT>', d)}"
 ROS_BUILD_TYPE = "<build_type>"             # Underscores NOT converted to hyphens. If multiple, use last one is used; if not
@@ -263,7 +276,7 @@ ROS_SUPERFLORE_GENERATION_NOT_POSSIBLE = " \
 "
 
 # Number of commits that will be returned by "git log files/ROS_DISTRO/cache.yaml" when the generated files are committed. This is
-# used for the third version field of ROS_DISTRO_METADATA_VERSION.
+# used for the fourth version field of ROS_DISTRO_METADATA_VERSION.
 ROS_NUM_CACHE_YAML_COMMITS = "<COUNT>"
 
 # Iterated values of ROS_DISTRO-cache.distribution_file.release_platforms.<LINUX-DISTRO>.[ <NAME> ... ] .
@@ -308,17 +321,18 @@ ROS_SUPERFLORE_GENERATED_RECIPES_FOR_COMPONENTS = " \
 ```
 
 ### `conf/ros-distro/include/<ROS_DISTRO>/generated-superflore-datetime.inc`
-- If `git diff` reports the only change after **superflore** is run is to this file, its previous version is checked out and the
-  run is considered a NOP (because the commit would be empty).
+- If `git diff` reports that the only change after **superflore** is run is to this file or to
+  `files/<ROS_DISTRO>/newer-platform-components.list`, their previous versions are checked out and the run is considered a NOP
+  (because the commit would be empty).
 
 ``` bitbake
 # <ROS_DISTRO>/generated-superflore-datetime.inc
-# Generated by superflore -- DO NOT EDIT (except ROS_DISTRO_METADATA_VERSION_REVISION)
+# Generated by superflore -- DO NOT EDIT
 #
 # Copyright 2019 Open Source Robotics Foundation
 
 # The start time, in UTC, of the last superflore run that resulted in a change to the generated files. The date portion is used as
-# the second version field of ROS_DISTRO_METADATA_VERSION prior to the first release of a ROS_DISTRO.
+# the third version field of ROS_DISTRO_METADATA_VERSION prior to the first release of a ROS_DISTRO.
 ROS_SUPERFLORE_GENERATION_DATETIME = "<YYYYMMDDHHmmss>"
 ```
 
@@ -367,17 +381,24 @@ ROS_SUPERFLORE_GENERATION_DATETIME = "<YYYYMMDDHHmmss>"
   ``` sh
   { echo "$ROS_DISTRO/superflore-change-summary.txt"; \
     echo "-----"; \
-    git status | grep -v '^On branch '; \
+    git status --porcelain; \
     echo "-----"; \
     git diff conf; \
     echo "-----"; \
     git diff files; \
-  } > files/$ROS_DISTRO/superflore-change-summary.txt
+  } > ../<UNIQUE-FILENAME>
+  mv ../<UNIQUE-FILENAME> files/$ROS_DISTRO/superflore-change-summary.txt
   ```
 
-  after **superflore** `git add`-s `generated-recipes-<ROS_DISTRO>` but before it adds what's under `conf` and `files`. It should
-  be used along with `newer-platform-components.list` to determine if there will be manual changes needed before the pull request is
-  submitted.
+  after having done:
+
+  ``` sh
+    git add generated-recipes-$ROS_DISTRO files/$ROS_DISTRO/cache.yaml
+  ```
+
+  but before `git add`-ing what's under `conf` and the remainder of what's under `files` (including the newly created
+  `superflore-change-summary.txt`). It should be used along with `newer-platform-components.list` to determine if there will be
+  manual changes needed before the pull request is ready to be reviewed (ie, changed from being a draft).
 
 ## Manually Created Files under `includes-{ros1,ros2}`
 
@@ -417,14 +438,13 @@ SRC_URI_append = " \
 
 ## New Files and Changes to Existing Files
 
-- To build the OE `DISTRO`-s defined by `meta-ros`, add `DISTRO = ${ROS_DISTRO_TYPE}` to `conf/local.conf`.
+- To build the OE `DISTRO`-s defined by `meta-ros`, add `DISTRO = ${ROS_DISTRO_TYPE}` to `conf/bblayers.conf`.
 - `recipes-{ros1,ros2}/packagegroups/*` are moved to `recipes-core/packagegroups/`.
 - Nothing is under `recipes-{ros1,ros2}` and these empty directories are removed.
 
 ### `conf/bblayers.conf`
-- Users must add `ROS_DISTRO = "<ROS_DISTRO>"` to this file to build for a ROS_DISTRO that's different from the default in
-  `conf/layer.conf`.
-- Enhance `mcf` do this.
+- Users must add `ROS_DISTRO = "<ROS_DISTRO>"` and `DISTRO = "<OE DISTRO>"` to this file.
+- Enhance `mcf` to do this (and have it only generate `conf/bblayers.conf`) if the template files are not present.
 
 ### `conf/layer.conf`
 - Drop the assignment to `ROSDISTRO`.
@@ -478,40 +498,46 @@ ROS_SUPERFLORE_GENERATED ??= "0"
 # Ensure that this always has a value when it's used to form DISTROOVERRIDES -- it's only explicitly set in generated recipes.
 ROS_COMPONENT_TYPE ??= "unset"
 
+# Ensure that this always has a value -- it's only explicitly set in generated recipes.
+ROS_BUILD_TYPE ??= "unset"
+
+# This is used to form the paths to the .inc files in the generated recipes.
 ROS_LAYERDIR := "${LAYERDIR}"
 
 # ROS_DISTRO_COMPAT contains the list of ROS_DISTRO-s with which this branch of meta-ros is compatible (based on the versions of
 # the platform packages provided by it and the branches of the upstream OE layers used).
 ROS_DISTRO_COMPAT = "crystal"               # Add "dashing", "melodic", and "bouncy" as they become supported.
 
-ROS_DISTRO_METADATA_VERSION_MAJOR = "${ROS_DISTRO}"
+
+# "1" or "2"
+ROS_DISTRO_METADATA_VERSION_MAJOR = "${ROS_VERSION}"
+
+# Could convert the first letter to an integer, but everyone knows the ROS distro-s by their names, so just use it.
+ROS_DISTRO_METADATA_VERSION_MINOR = "${ROS_DISTRO}"
 
 # Crystal releases have been given patch numbers, but none of the others have them => use the release date (YYYYMMDD) for the
-# minor version, unless this is prior to the first release of a ROS_DISTRO, when the date portion of
+# micro version, unless this is prior to the first release of a ROS_DISTRO, when the date portion of
 # ROS_SUPERFLORE_GENERATION_DATETIME is used.
-ROS_DISTRO_METADATA_VERSION_MINOR = "${@d.getVar('ROS_SUPERFLORE_GENERATION_DATETIME', True)[0:8] \
+ROS_DISTRO_METADATA_VERSION_MICRO = "${@d.getVar('ROS_SUPERFLORE_GENERATION_DATETIME', True)[0:8] \
                                         if d.getVar('ROS_DISTRO_RELEASE_DATE', True) == '' else \
-                                        d.getVar('ROS_DISTRO_RELEASE_DATE', True)}"
+                                        d.getVar('ROS_DISTRO_RELEASE_DATE', True) \
+                                      }"
 
 # Value determined by superflore and set in conf/ros-distro/include/ROS_DISTRO/generated-ros-distro.inc
 ROS_NUM_CACHE_YAML_COMMITS ??= "0"
-ROS_DISTRO_METADATA_VERSION_MICRO = "${ROS_NUM_CACHE_YAML_COMMITS}"
+ROS_DISTRO_METADATA_VERSION_UPDATE = "${ROS_NUM_CACHE_YAML_COMMITS}"
 
 # ROS_DISTRO_METADATA_VERSION_REVISION is set to "0" in generated-ros-distro.inc and then is incremented there (manually) every
 # time meta-ros is released because of a manually created change, ie, NOT as a result of a superflore run (which resets it to "0").
 ROS_DISTRO_METADATA_VERSION_REVISION ??= "0"
 
-ROS_DISTRO_METADATA_VERSION = "${ROS_DISTRO_METADATA_VERSION_MAJOR}.${ROS_DISTRO_METADATA_VERSION_MINOR}.${ROS_DISTRO_METADATA_VERSION_MICRO}.${ROS_DISTRO_METADATA_VERSION_REVISION}"
+ROS_DISTRO_METADATA_VERSION = "${ROS_DISTRO_METADATA_VERSION_MAJOR}.${ROS_DISTRO_METADATA_VERSION_MINOR}.${ROS_DISTRO_METADATA_VERSION_MICRO}.${ROS_DISTRO_METADATA_VERSION_UPDATE}"
+ROS_DISTRO_METADATA_VERSION .= "${@'' \
+                                   if d.getVar('ROS_DISTRO_METADATA_VERSION_REVISION', True) == '0' \
+                                   '-' + d.getVar('ROS_DISTRO_METADATA_VERSION_REVISION', True) else \
+                                 }"
 
-
-# Default to showing DISTRO_NAME and the ROS build environment variable settings in the build configuration.
-ROS_EXTRA_BUILDCFG_VARS ?= "DISTRO_NAME ROS_DISTRO ROS_VERSION ROS_PYTHON_VERSION"
-
-# Allow images of different ROS_DISTRO-s to be distinguished.
-ROS_IMAGE_BASENAME_APPEND ?= "-${ROS_DISTRO}"
-
-
-# NB. Can't use overrides to set this to ROS_DISTRO if ROS 1 because it's value is needed below.
+# NB. Can't use overrides to set this to ROS_DISTRO if ROS 1 because its value is needed below.
 ROS1_COMPONENTS_BASELINE_DISTRO ?= "melodic"
 
 require conf/ros-distro/include/${ROS1_COMPONENTS_BASELINE_DISTRO}/generated-ros-distro.inc
@@ -526,8 +552,8 @@ ROS_DISTRO ?= "${@bb.error('ROS_DISTRO must be set in conf/bblayers.conf')}"
 # Bitbake complains if a file is included more than once.
 require ${@'conf/ros-distro/include/empty.inc' \
            if d.getVar('ROS_DISTRO', True) == d.getVar('ROS1_COMPONENTS_BASELINE_DISTRO', True) else \
-           'conf/ros-distro/include/' + d.getVar('ROS_DISTRO', True) + /generated-ros-distro.inc' \
-        }
+           'conf/ros-distro/include/' + d.getVar('ROS_DISTRO', True) + '/generated-ros-distro.inc' \
+         }
 require conf/ros-distro/include/${ROS_DISTRO}/generated-superflore-datetime.inc
 require conf/ros-distro/include/${ROS_DISTRO}/ros-distro.inc
 
@@ -554,16 +580,31 @@ ROS_OE_DISTRO_VERSION_APPEND ?= "${@'' \
                                   }"
 DISTRO_VERSION_append = "${ROS_OE_DISTRO_VERSION_APPEND}"
 
+# Default to showing DISTRO_NAME and the ROS build environment variable settings in the build configuration.
+ROS_EXTRA_BUILDCFG_VARS ?= "DISTRO_NAME ROS_DISTRO ROS_VERSION ROS_PYTHON_VERSION"
 BUILDCFG_VARS_append = " ${ROS_EXTRA_BUILDCFG_VARS}"
 
+# Allow images of different ROS_DISTRO-s to be distinguished.
+ROS_IMAGE_BASENAME_APPEND ?= "-${ROS_DISTRO}"
 IMAGE_BASENAME_append = "${ROS_IMAGE_BASENAME_APPEND}"
+
+
+# If DISTRO is unset, the OE config sanity check will end up aborting the build after this ERROR message has been output a number
+# of times. (An unset variable in an "include" line doesn't cause a ParseError the way it does in a "require" line.)
+DISTRO ?= "${@bb.error('DISTRO must be set in conf/bblayers.conf (not conf/local.conf)')}"
+
+# Optionally include fixups for foreign DISTRO-s.
+include conf/ros-distro/include/${DISTRO}-compat.inc
 ```
 
-### `conf/ros-distro/include/emtpy.inc` (new)
+### `conf/ros-distro/include/empty.inc` (new)
 
 ``` bitbake
 # Empty file to satisfy the "require" in ros-distro.conf when ROS_DISTRO == ROS1_COMPONENTS_BASELINE_DISTRO.
 ```
+
+### `conf/ros-distro/include/<DISTRO>-compat.inc` (new)
+- Optional include file for fixups for foreign `DISTRO`-s.
 
 ### `conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc` (new)
 
@@ -712,7 +753,7 @@ def ros_distro__get_component_type(component, d):
 - One must be created for every new ROS_DISTRO.
 
 ``` bitbake
-# This bbclass is to be inherited by every ROS recipe, generated or not.
+# Every ROS recipe, generated or not, must contain "inherit ros_distro_${ROS_DISTRO}".
 
 inherit ${ROS_DISTRO_TYPE}_distro
 ```
@@ -846,7 +887,6 @@ include ${PN}-${ROS_DISTRO}.inc
 - Support reading from a locally generated `<ROS_DISTRO>-cache.yaml` so that recipes can be generated for the packages in a distro
   prior to a file for it being added to <http://repo.ros2.org/rosdistro_cache/>.
 - Better handling of formatting in `<description>` when generating `DESCRIPTION`, including expanding any XHTML found in it.
-- Add `--show-skip-list` and `--override-skip-list="<PACKAGES-TO-SKIP>"` options to `superflore-gen-oe-recipes`.
 - Enhance `catkin-pkg` and `rosdistro` to optionally return the list of `<depends>` values instead of merging them into others.
 - Generate recipes for the ROS infrastructure packages (those in
   `http://packages.ros.org/{ros,ros2}/ubuntu/dists/bionic/main/binary-amd64/Packages`and
@@ -976,7 +1016,7 @@ include ${PN}-${ROS_DISTRO}.inc
 - Remove any scripts under `scripts` and `lib` that are no longer applicable.
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
   `qemux86` and `raspberrypi3` and the basic ROS actions can be run on them. Additionally, on `webos-image-ros-world`, the
-  webOS OSE menu must appear and allow **Bare App** to be launced.
+  webOS OSE menu must appear and allow **Bare App** to be launched.
 
 ### Milestone 4: ROS World with webOS OSE on `qemux86` and `raspberrypi3` (ROS 2 **crystal** and OE-Core **thud**)
 - Set `LAYERSERIES_COMPAT_ros-layer` to `thud` as it will be the only OE-Core release with which the **crystal** `meta-ros` will
@@ -987,8 +1027,9 @@ include ${PN}-${ROS_DISTRO}.inc
 - Update `files/*-crystal.mcf` to fetch from the `thud` branches.
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
   `qemux86` and `raspberrypi3` and the basic ROS actions can be run on them. Additionally, when running `webos-image-ros-world`,
-  the webOS OSE menu must appear and allow **Bare App** to be launced.
+  the webOS OSE menu must appear and allow **Bare App** to be launched.
 - Document what was done on a **How to Support a New ROS Distro** wiki page.
+    - Update ROS_DISTRO_RELEASE_DATE when update is announced.
 
 ### Milestone 5: ROS World with webOS OSE on `qemux86` and `raspberrypi3` (ROS 2 **dashing** and OE-Core **thud**)
 - Add entries to `base.yaml` or `python.yaml` for platform packages whose mappings in `files/dashing/rosdep-resolve.yaml` have
@@ -1005,14 +1046,14 @@ include ${PN}-${ROS_DISTRO}.inc
   versions that appear in Ubuntu **bionic** and `files/dashing/newer-platform-components.list`
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
   `qemux86` and `raspberrypi3` and the basic ROS actions can be run on them. Additionally, when running `webos-image-ros-world`,
-  the webOS OSE menu must appear and allow **Bare App** to be launced.
+  the webOS OSE menu must appear and allow **Bare App** to be launched.
 - Document what was done on a **How to Support a New OpenEmbedded Release** wiki page.
 
 ### Milestone 6: ROS World with webOS OSE on `qemux86` and `raspberrypi3` (ROS 2 **crystal**, **dashing** and OE-Core **thud** with Qt 5.9)
 - (TBD)
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
   `qemux86` and `raspberrypi3` and the basic ROS actions can be run on them. Additionally, when running `webos-image-ros-world`,
-  the webOS OSE menu must appear and allow **Bare App** to be launced.
+  the webOS OSE menu must appear and allow **Bare App** to be launched.
 - Update the version of **Qt** in the **Dependency Requirements** tables for **crystal** and **dashing** on
   [REP 2000](http://www.ros.org/reps/rep-2000.html).
 
@@ -1029,7 +1070,7 @@ include ${PN}-${ROS_DISTRO}.inc
   `pythonpath-insane.bbclass`.
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully with
   all `DISTRO_FEATURES` enabled for  `qemux86` and `raspberrypi3` and the basic ROS actions can be run on them. Additionally, when
-  running `webos-image-ros-world`, the webOS OSE menu must appear and allow **Bare App** to be launced.
+  running `webos-image-ros-world`, the webOS OSE menu must appear and allow **Bare App** to be launched.
 - Submit PR-s to add the dependencies found to be missing in the `package.xml` files of the **dashing** versions of the upstream
   ROS components.
 
@@ -1064,7 +1105,7 @@ include ${PN}-${ROS_DISTRO}.inc
 1. Should the commits to `meta-ros` be required to have a `Signed-off-by:` line (see
    [here](https://discourse.ros.org/t/starting-to-enforce-developer-certificate-of-origin-dco-for-some-ros-2-repos/7420))?
 1. Should the ROS packages be installed under `/opt/ros/<ROS_DISTRO>` or folded into the rest of the OS under `/usr`? If the
-   latter, then where should what the `*-vendor` packages install be placed?
+   latter, then where should what's installed by the `*-vendor` packages be placed?
 1. Does `rosdep init; rosdep update` need to be run to use the ROS 1 or ROS 2 runtimes? (For ROS 1,
    [this](http://wiki.ros.org/action/fullsearch/Installation/Ubuntu#melodic.2BAC8-Installation.2BAC8-Ubuntu.Initialize_rosdep)
    states "yes". For ROS 2, it's not mentioned [here](https://index.ros.org/doc/ros2/Installation/Linux-Install-Debians/), so that
@@ -1158,6 +1199,25 @@ include ${PN}-${ROS_DISTRO}.inc
 
 ## Change Log
 
+### Revision 36
+- Clarify what the inputs to **superflore** are.
+- Specify the details of the pull request that **superflore** creates and have it enforce generating recipes for a single
+  ROS_DISTRO at a time.
+- Specify the convention for the message summary lines of ROS_DISTRO-specific and OE release-specific commits.
+- Clarify that the ROS_DISTRO-dependent skip lists are not built-in, but are specified to **superflore** each time it is run. Drop
+  the item from the list for ROS_SUPERFLORE_GENERATION_SCHEME 2 that assumed they were built-in.
+- The "current" **superflore** has changed from when this document was first written => replace "current" with that version.
+- Make `ROS_VERSION` the first field of `ROS_DISTRO_METADATA_VERSION` and shift the existing fields to the right. The final
+  `ROS_DISTRO_METADATA_VERSION_REVISION` field is now formatted as a Debian-style revision, ie, `-<N>`, absent when `N` is `0`.
+- Tweak how `files/<ROS_DISTRO>/superflore-change-summary.txt` is generated to make it more useful.
+- `DISTRO` must now be set in `conf/bblayers.conf` instead of in the usual `conf/local.conf`. Modify `mcf` to do this when only
+  generating `conf/bblayers.conf`. This way there's only a single file to modify when changing `DISTRO`-s.
+- Now that `DISTRO` is set early enough, use it to form the path to an optional `.inc` file of fixups for foreign `DISTROS`-s.
+- Ignore changes to `files/<ROS_DISTRO>/newer-platform-components.list` when determining if the **superflore** run is to be
+  considered a NOP.
+- Ensure that `ROS_BUILD_TYPE` always has a value -- it's only explicitly set in generated recipes.
+- Fix typos.
+
 ### Revision 35
 - Add a new item to the list for ROS_SUPERFLORE_GENERATION_SCHEME 2 concerning adding ROS 1 packages to a ROS 2 distro build.
 - Tweak the descriptons of several of the issues.
@@ -1183,7 +1243,7 @@ include ${PN}-${ROS_DISTRO}.inc
   `ROS_DISTRO` is ROS 1 or ROS 2).
 - Don't use overrides to have different values for `ROS_DISTRO_COMPAT` depending on the `ROS_DISTRO_TYPE`.
 - Move `include/<ROS_DISTRO_BASELINE_PLATFORM>/ros-distro-platform-*.inc` back to being under `conf/ros-distro`. Even though the
-  platform packages are provided by the OE `DISTRO`, their versions expected by ROS are independent it.
+  platform packages are provided by the OE `DISTRO`, their versions expected by ROS are independent of it.
 - Add `classes/ros_<ROS_BUILD_TYPE>.bbclass` to the files listed in the **New Files** section.
 - Tweaked the "ROS basic actions".
 - Undo the split of **Issues** into two sections.
@@ -1315,7 +1375,7 @@ include ${PN}-${ROS_DISTRO}.inc
 - Allow `meta-ros` to be used with other OE `DISTRO`-s, eg, webOS, by having
   `conf/ros-distro/include/<ROS_DISTRO>/generated-ros-distro.inc` set `ROS_DISTRO_TYPE` and replacing `inherit ${DISTRO}` with
   `inherit ${ROS_DISTRO_TYPE}_distro`. To have the layer build the OE `DISTRO`-s that it does define, add
-  `DISTRO = ${ROS_DISTRO_TYPE}` to `conf/local.conf`.
+  `DISTRO = ${ROS_DISTRO_TYPE}` to `conf/local.conf`. (As of Revision 36, it must be added to `conf/bblayers.conf`.)
 - Drop support from `meta-ros` for ROS distros without generated recipes. Move manually created recipes under
   `recipes-ros1` for which there is not a generated equivalent to `unused-recipes-ros1` (except for those under `packagegroups`);
   there are no such recipes under `recipes-ros2`.
