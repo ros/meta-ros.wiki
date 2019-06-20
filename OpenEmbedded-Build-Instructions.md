@@ -1,6 +1,6 @@
 # OpenEmbedded Build Instructions
 
-Revision: 6 Published: 2019-06-13
+Revision: 7 Published: 2019-06-25
 
 These instructions are for building ROS 2 **crystal** using OpenEmbedded **morty** on Ubuntu **bionic**.
 
@@ -9,7 +9,7 @@ to OpenEmbedded **thud** is expected to be completed by the end of 2019-06. When
 `conf/ros2-dashing.mcf` and `conf/webos-dashing.mcf` will be added and these instructions updated.
 
 Additional information on `meta-ros` can be found in
-[**Superflore** OE Recipe Generation Scheme](https://github.com/ros/meta-ros-legacy-fork/wiki/Superflore-OE-Recipe-Generation-Scheme).
+[**Superflore** OE Recipe Generation Scheme](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme).
 
 ## Build Environment Setup
 
@@ -58,11 +58,8 @@ Additional information on `meta-ros` can be found in
     #
     # Local additions
     #
-
-    # Uncomment this if you configured with ros2-crystal.mcf:
-    # DISTRO = "ros2"
-    # Uncomment this if you configured with webos-crystal.mcf:
-    # DISTRO = "webos"
+    # NB. DISTRO is not set in this file; instead, it is set in conf/bblayer.conf to the Distribution setting in *.mcf .
+    #
 
     # Uncomment one:
     # MACHINE = "qemux86"
@@ -98,6 +95,17 @@ source openembedded-core/oe-init-build-env
 cd -
 bitbake core-image-ros-roscore
 ```
+
+To include additional ROS packages in this image, append them to the `IMAGE_INSTALL` variable in `conf/local.conf`:
+
+``` bitbake
+IMAGE_INSTALL_append_pn-core-image-ros-roscore = " <PKG1> <PKG2> ..."
+```
+
+Note that the leading space after the opening double-quote is mandatory. See
+[Customizing Images Using `local.conf`](https://www.yoctoproject.org/docs/2.6.2/mega-manual/mega-manual.html#usingpoky-extend-customimage-localconf)
+for more information.
+
 #### `core-image-ros-world`
 
 By default, this image contains all of the "non-optional" ROS packages. In the future, you will be able to include "optional" ones
@@ -120,6 +128,17 @@ source openembedded-core/oe-init-build-env
 cd -
 bitbake webos-image-ros-roscore
 ```
+
+To include additional ROS packages in this image, append them to the `IMAGE_INSTALL` variable in `conf/local.conf`:
+
+``` bitbake
+IMAGE_INSTALL_append_pn-webos-image-ros-roscore = " <PKG1> <PKG2> ..."
+```
+
+Note that the leading space after the opening double-quote is mandatory. See
+[Customizing Images Using `local.conf`](https://www.yoctoproject.org/docs/2.6.2/mega-manual/mega-manual.html#usingpoky-extend-customimage-localconf)
+for more information.
+
 #### `webos-image-ros-world`
 
 By default, this webOS OSE image contains all of the "non-optional" ROS packages. In the future, you will be able to include
@@ -133,18 +152,30 @@ bitbake webos-image-ros-roscore
 
 ## Usage Notes
 
+- The images are placed in `TMPDIR/deploy/images/MACHINE`. We've found [**balenaEtcher**](https://www.balena.io/etcher/) to be an
+  excellent tool for flashing them to SD cards.
 - These images default to being non-production: the `root` account has no password.
-
+- When using the `core-image-ros-*` images on a `raspberrypi3`, the login prompt appears only on the HDMI display, not on the
+  serial port. The opposite is true when using `webos-image-ros-*` images.
+- When using the `webos-image-ros-*` images, press the **Windows** key to bring up the webOS OSE menu. Navigate to the network
+  settings page to discover the IP address assigned by DHCP to the Ethernet connection, and its MAC address. Once you know the
+  MAC address of a connection, you can use `ip neigh` from another Linux machine to discover it's IP address.
 - In order to run ROS commands, you must set up a ROS workspace by issuing:
 
   ``` sh
   source ros_setup.sh
   ```
 
-- The *.mcf files do not pin the commit of `meta-ros` => to update it to its current head:
+  When using the `core-image-ros-*` images, you must also manually start up networking:
 
   ``` sh
-  # Select a configuration based on the value of DISTRO in conf/local.conf:
+  /etc/init.d/networking start
+  ```
+
+- The *.mcf files do not pin the commit of `meta-ros`; to update it to its current head, issue:
+
+  ``` sh
+  # Select the configuration you are building:
   # cfg=ros2-crystal.mcf
   # cfg=webos-crystal.mcf
   meta-ros/scripts/mcf -f conf/$cfg
@@ -159,6 +190,11 @@ bitbake webos-image-ros-roscore
   ```
 
 ## Change Log
+
+### Revision 7
+- Drop setting `DISTRO` in `conf/local.conf`. It's now set in `conf/bblayser.conf` to the `Distribution` setting in `*.mcf`.
+- Add instructions on how to include additions ROS packages to the `*-ros-core` images.
+- Add more usage notes.
 
 ### Revision 6
 - Problems have been observed when `TMPDIR` is shared between `ROS_DISTRO`-s => include `-${ROS-DISTRO}` in its value.
