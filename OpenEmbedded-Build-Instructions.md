@@ -1,45 +1,44 @@
 # OpenEmbedded Build Instructions
 
-Revision: 7 Published: 2019-06-25
+Revision: 8 Published: 2019-06-27
 
-These instructions are for building ROS 2 **crystal** using OpenEmbedded **morty** on Ubuntu **bionic**.
-
-Although recipes for **dashing** appear in `meta-ros`, it requires Python 3.6, which is not provided by **morty**. The migration
-to OpenEmbedded **thud** is expected to be completed by the end of 2019-06. When **dashing** builds using it,
-`conf/ros2-dashing.mcf` and `conf/webos-dashing.mcf` will be added and these instructions updated.
+These instructions are for building ROS 2 **crystal** and **dashing** using OpenEmbedded **thud** (Yocto 2.6.x) on Ubuntu **bionic** (18.04).
 
 Additional information on `meta-ros` can be found in
 [**Superflore** OE Recipe Generation Scheme](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme).
 
 ## Build Environment Setup
 
-- Setup **bitbake** and OE-Core using a separate disk for the build artifacts (~100GB required).
+- Install these prerequisites once:
 
     ``` sh
-    # Prerequisites
     sudo apt-get install gawk wget git-core diffstat unzip texinfo gcc-multilib \
             build-essential chrpath socat cpio python python3-pip python3-pexpect \
             xz-utils debianutils iputils-ping \
             g++-multilib locales lsb-release python3-distutils time
     sudo locale-gen en_US.utf8
+    ```
 
-    # The branch for OpenEmbedded "thud" is not yet available. In the meantime, use a draft of the branch for "morty".
-    git clone -b morty-draft git@github.com:ros/meta-ros
+- Setup **bitbake** and OE-Core using a separate disk for the build artifacts (~100GB required if the working files are kept).
+ **NOTE:** If you have previously done this using the `[morty-draft]` branch, please start again from scratch.
+
+    ``` sh
+    # The final branch for OpenEmbedded "thud" is not yet available. In the meantime, use a rebaseable draft of the branch.
+    git clone -b thud-draft git@github.com:ros/meta-ros
     mkdir conf
     cp meta-ros/files/*.mcf conf/.
 
-    # Clone the OpenEmbedded metadata layers. Select a configuration based on the DISTRO you wish to build:
+    # Clone the OpenEmbedded metadata layers. Select a configuration based on the DISTRO and ROS distro you wish to build:
     # cfg=ros2-crystal.mcf
     # cfg=webos-crystal.mcf
+    # cfg=ros2-dashing.mcf
+    # cfg=webos-dashing.mcf
     meta-ros/scripts/mcf -f conf/$cfg
 
     # oe-init-build-env defaults to using "./build" as the build directory. Bitbake expects to find the "conf" subdirectory under
     # the build directory, so create a symlink there to where we've created it.
     mkdir build
     ln -snf ../conf build/.
-
-    # By default, OpenEmbedded "morty" expects bitbake to be in a subdirectory of where oe-init-build-env resides. Fool it.
-    ln -snf ../bitbake openembedded-core/.
 
     # Set up the shell environment for this build and create a conf/local.conf .
     source openembedded-core/oe-init-build-env
@@ -55,11 +54,13 @@ Additional information on `meta-ros` can be found in
 - Add this to the bottom of `conf/local.conf`:
 
     ``` bitbake
-    #
-    # Local additions
-    #
+    # ROS-ADDITIONS-BEGIN
+    # ^^^^^^^^^^^^^^^^^^^ In the future, tools will expect to find this line.
+
     # NB. DISTRO is not set in this file; instead, it is set in conf/bblayer.conf to the Distribution setting in *.mcf .
-    #
+
+    # Increment this whenever you add or change a setting in this file.
+    ROS_LOCAL_CONF_SETTINGS_VERSION = "1"
 
     # Uncomment one:
     # MACHINE = "qemux86"
@@ -78,11 +79,19 @@ Additional information on `meta-ros` can be found in
     BB_NUMBER_THREADS = "${@min(int(bb.utils.cpu_count()), 20)}"
     PARALLEL_MAKE = "-j ${BB_NUMBER_THREADS}"
 
-    # Special setting for "pcl" -- see meta-ros/recipes-extended/pcl/pcl_1.8.1.bb
-    PARALLEL_MAKE_pn-pcl = "-j <ROUND(<RAM-in-GB>/5)>"
+    # Reduce the size of the build artifacts by removing the working files under TMPDIR/work. Comment this out to preserve them
+    # (see https://www.yoctoproject.org/docs/2.6.2/mega-manual/mega-manual.html#ref-classes-rm-work).
+    INHERIT += "rm_work"
+
+    # Any other additions to the file go here.
+
+    # vvvvvvvvvvvvvvvvv In the future, tools will expect to find this line.
+    # ROS-ADDITIONS-END
     ```
 
 ## Building Images
+
+Various **WARNING**-s will be issued by **bitbake** when building these images. They can be ignored.
 
 ### `DISTRO = ros2` Images
 
@@ -150,8 +159,44 @@ cd -
 bitbake webos-image-ros-roscore
 ```
 
+## Image Sanity Testing
+
+For now, only the barest minimum sanity testing is done on these images:
+
+### ROS Sanity Test
+
+Note that without a network connection, there's no output from `ros2 topic echo /chatter`.
+
+``` text
+# source ros_setup.sh
+# /etc/init.d/networking start
+# ros2 topic list
+/parameter_events
+/rosout
+
+# ros2 msg list
+...
+
+# (sleep 5; ros2 topic pub /chatter std_msgs/String "data: Hello world") &
+# ros2 topic echo /chatter
+publisher: beginning loop
+publishing #1: std_msgs.msg.String(data='Hello world')
+
+data: Hello world
+
+publishing #2: std_msgs.msg.String(data='Hello world')
+
+data: Hello world
+```
+
+### webOS OSE Sanity Test
+
+The webOS OSE menu must appear after pressing the **Windows** key and allow the settings for **Network** to be launched. Note that
+webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is unnecessary.
+
 ## Usage Notes
 
+- If you previously had been building from the `[morty-draft]` branch, please start again from scratch.
 - The images are placed in `TMPDIR/deploy/images/MACHINE`. We've found [**balenaEtcher**](https://www.balena.io/etcher/) to be an
   excellent tool for flashing them to SD cards.
 - These images default to being non-production: the `root` account has no password.
@@ -178,18 +223,29 @@ bitbake webos-image-ros-roscore
   # Select the configuration you are building:
   # cfg=ros2-crystal.mcf
   # cfg=webos-crystal.mcf
+  # cfg=ros2-dashing.mcf
+  # cfg=webos-dashing.mcf
   meta-ros/scripts/mcf -f conf/$cfg
 
   # If there happens to be a new version of $cfg in meta-ros, update conf/$cfg and rerun:
   diff meta-ros/files/$cfg conf/. || {
     cp meta-ros/files/$cfg conf/.
     meta-ros/scripts/mcf -f conf/$cfg
-    # Update from revision 4 instructions:
-    [ -d openembedded-core/bitbake ] && { rm -rf openembedded-core/bitbake; ln -snf ../bitbake openembedded-core/.; }
   }
   ```
 
 ## Change Log
+
+### Revision 8
+- Update for the migration to OpenEmbedded **thud**.
+- Update for the support of ROS 2 **dashing**.
+- Add lines that delimit the additions made to `conf/local.conf`. Introduce `ROS_LOCAL_CONF_SETTINGS_VERSION` to track the
+  version of the settings.
+- Reduce the size of the build artifacts by adding the setting to `conf/local.conf` that causes `rm_work` to be inherited
+  globally.
+- Drop the `PARALLEL_MAKE_pn-pcl` setting in `conf/local.conf` as the calculation of the value for `PARALLEL_MAKE` has been added
+  to the recipe for `pcl`.
+- Add an **Image Sanity Testing** section.
 
 ### Revision 7
 - Drop setting `DISTRO` in `conf/local.conf`. It's now set in `conf/bblayser.conf` to the `Distribution` setting in `*.mcf`.
