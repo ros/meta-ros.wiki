@@ -1,6 +1,6 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 38  Published: 2019-07-02
+Revision: 39  Published: 2019-07-03
 
 ## General
 
@@ -24,7 +24,7 @@ Revision: 38  Published: 2019-07-02
 - `meta-ros` only supports ROS distros for which there are generated recipes, which are only made for ROS distros that have not
   reached their EOLs  Manually created recipes under `recipes-{ros1,ros2}`for which there is not a generated equivalent will be
   moved to `unused-recipes-{ros1,ros2}`. Manually created recipes for which there **is** a generated equivalent initially are
-  moved to `v1-recipes-{ros1,ros2}` and will eventually be removed.
+  moved to `v1-recipes-{ros1,ros2}`. Both sets will eventually be removed.
 - **superflore** uses `http://repo.ros2.org/rosdistro_cache/<ROS_DISTRO>-cache.yaml.gz` (or
   `http://repositories.ros.org/rosdistro_cache/<ROS_DISTRO>-cache.yaml.gz`) as input. Unfortunately, the
   `<ROS_DISTRO>-cache.yaml.gz` files aren't versioned, so there's no choice but to always use the current one, and to drop support
@@ -59,12 +59,17 @@ Revision: 38  Published: 2019-07-02
     rosdep update
     ```
 
+- Clone <https://github.com/ros/rosdistro> into a local `rosdistro` directory.
+
+- Edit the `https://raw.githubusercontent.com/ros/rosdistro/master/rosdep/*.yaml` lines in
+  `/etc/ros/rosdep/sources.list.d/20-default.list` (created by `rosdep init`) to point to the local directory.
+
 - Setup a build environment for `meta-ros` by following the instructions
   [here](https://github.com/ros/meta-ros/wiki/OpenEmbedded-Build-Instructions#build-environment-setup).
 
 ### Recipe Generation
 
-- Generate and commit the recipes and other files for a ROS_DISTRO on a branch named `[superflore/<DATETIME>]` by issuing:
+- Generate and commit the recipes and other files for a ROS_DISTRO on the branch `[superflore/<DATETIME>]` by issuing:
 
     ``` sh
     cd meta-ros
@@ -72,11 +77,29 @@ Revision: 38  Published: 2019-07-02
     cd ..
     ```
 
+- If there are entries in `files/<ROS_DISTRO>/rosdep-resolve.yaml` whose values do not end with`@<OE-LAYER>` (see
+  [below](#filesros_distrorosdep-resolveyaml) ), add `openembedded` stanzas to `rosdistro/rosdep/base.yaml` or
+  `rosdistro/rosdep/python.yaml` for them:
+
+  ``` yaml
+  <PLATFORM-PKG>:
+    openembedded:
+        packages: [ <OE-RECIPE>@<OE-LAYER> ... ]
+  ```
+  and regenerate the recipes. `<OE-RECIPE>` is the name of a recipe, not the name of a package built by a recipe. It must never
+  have a `-native` suffix. If `<PLATFORM-PKG>` is a Python package that is not prefixed with `python-` or `python3-`, then
+  `<OE-RECIPE>` is prefixed with `${PYTHON_PN}-`. A value of `[]` will prevent the generation of a dependency on
+  `<PLATFORM-PKG>`. But  because the `rosdistro/rosdep/*.yaml` files aren't versioned, do not use `[]` to eliminate a dependency
+  that could be needed in a future ROS_DISTRO; instead, map it to `<PLATFORM-PKG>@meta-ros` and add `<BPN>-<PV>.inc` files that
+  removes it from the `ROS_*_DEPENDS` where it appears.
+
 - Build the images, which will be done using the newly generated recipes, and run the sanity test -- instructions are
   [here](https://github.com/ros/meta-ros/wiki/OpenEmbedded-Build-Instructions#building-images).
 
 - Push the branch upstream and create a pull request. Use the contents of `.pr-title.tmp` for the title of the pull request and
   the contents of `.pr-message.tmp` for the description of the pull request.
+
+- If any of the `rosdistro/rosdep/*.yaml` were updated, issue a pull request for <https://github.com/ros/rosdistro>.
 
 ## Layout
 
@@ -172,19 +195,6 @@ files/<ROS_DISTRO>/superflore-change-summary.txt
 - Generated files have a single final newline.
 - Will need to create `ros_<ROS_BUILD_TYPE>.bbclass`. Most likely they will just inherit from an existing bbclass.
 - A `ros_distro_<ROS_DISTRO>.bbclass` is manually created for each new ROS_DISTRO.
-- Add `openembedded` stanzas to `rosdep/base.yaml` (and `rosdep/python.yaml`):
-
-  ``` yaml
-  <ROS-PKG>:
-    openembedded:
-        packages: [ <OE-RECIPE>@<OE-LAYER> ... ]
-  ```
-
-  `<OE-RECIPE>` should not be a package name. If `<ROS-PKG>` is a Python package that is not prefixed with `python-` or
-  `python3-`, then `<OE-RECIPE>` should be prefixed with `${PYTHON_PN}-`. `<OE-RECIPE>` should never have a `-native` suffix.
-  Because these files aren't versioned, do not use a mapping of `<ROS-PKG>` to `[]` to eliminate a dependency that could be needed
-  in a future ROS_DISTRO; instead, map it to `<ROS-PKG>@meta-ros` and add `<BPN>-<PV>.inc` files that removes it from the
-  `ROS_*_DEPENDS` where it appears.
 - ROS package names that are for the target can end with `_native`. This clashes with the OE convention where `<BPN>-native`
   packages run on the build machine => **superflore** must change the `<BPN>`-s of the recipes generated for these packages to end
   with `-rosnative`. (This can't be done in `rosdep/base.yaml` because it's only for platform packages.)
@@ -575,7 +585,7 @@ ROS_DISTRO_METADATA_VERSION .= "${@'' \
                                    '-' + d.getVar('ROS_DISTRO_METADATA_VERSION_REVISION', True) else \
                                  }"
 
-# NB. Can't use overrides to set this to ROS_DISTRO if ROS 1 because its value is needed below.
+# For ROS 1, set this to "${ROS_DISTRO}" in conf/bblayers.conf . Can't use overrides to do this because its value is needed below.
 ROS1_COMPONENTS_BASELINE_DISTRO ?= "melodic"
 
 require conf/ros-distro/include/${ROS1_COMPONENTS_BASELINE_DISTRO}/generated-ros-distro.inc
@@ -886,7 +896,11 @@ include ${PN}-${ROS_DISTRO}.inc
 
 ## Defer Until ROS_SUPERFLORE_GENERATION_SCHEME 2
 
-- Building packages from a ROS 1 distro for inclusion with a ROS 2 distro.
+- Refactoring of `meta-ros.git` into sublayers: `meta-ros-common`, `meta-<ROS_DISTRO_TYPE>`, `meta-<ROS_DISTRO_TYPE>-<ROS_DISTRO>`
+  and get rid of setting `ROS_DISTRO` in `conf/bblayers.conf`. Thanks, [Windel Bouwman](https://github.com/windelbouwman), for
+  this excellent suggestion.
+- Moving Python 3.7 (and others?) into a `meta-ros-backports-2.7` (or `meta-ros-backports-warrior`) sublayer.
+- Support for building packages from a ROS 1 distro for inclusion with a ROS 2 distro.
 - Generation of recipes that use the Git fetcher or fetch developer uploaded releases instead of fetching the GitHub archive
   tarballs (whose checksums are not guaranteed to stay the same). See
   [here](http://lists.openembedded.org/pipermail/openembedded-devel/2019-May/199646.html). Eventually, `meta-ros` will use a
@@ -1088,7 +1102,8 @@ include ${PN}-${ROS_DISTRO}.inc
   files for the new version.
 - Create recipes for the platform packages newly required by **dashing** that do not appear in
   <https://layers.openembedded.org/layerindex/branch/thud/recipes/>. Add them to the appropriate `recipes-*` tree. Build the
-  versions that appear in Ubuntu **bionic** and `files/dashing/newer-platform-components.list`
+  versions that appear in Ubuntu **bionic** and `files/dashing/newer-platform-components.list`.
+- `git rm -r v1-recipes-ros1 v1-recipes-ros2 unused-recipes-ros1`
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
   `qemux86` and `raspberrypi3` and the basic ROS actions shown in Milestone 2 run successfully on them. Additionally, when running
   `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key and allow the settings for
@@ -1098,7 +1113,7 @@ include ${PN}-${ROS_DISTRO}.inc
 ### Milestone 6: ROS World with webOS OSE on `qemux86` and `raspberrypi3` (ROS 2 **crystal**, **dashing** and OE-Core **thud** with Qt 5.9)
 - Document what was done for Milestone 4 on a **How to Support a New ROS Distro** wiki page.
     - Update ROS_DISTRO_RELEASE_DATE when update is announced.
-- Document what was done for  Milestone 5 on a **How to Support a New OpenEmbedded Release** wiki page.
+- Document what was done for Milestone 5 on a **How to Support a New OpenEmbedded Release** wiki page.
 - (TBD)
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
   `qemux86` and `raspberrypi3` and the basic ROS actions shown in Milestone 2 run successfully on them. Additionally, when running
@@ -1114,7 +1129,6 @@ include ${PN}-${ROS_DISTRO}.inc
 ### Milestone 8: All ROS 2 packages on `qemux86` and `raspberrypi3` (ROS 2 **dashing** and OE-Core **thud** with Qt 5.9)
 - For the remainder of the packages whose recipes are generated by **superflore**, create any necessary patches and add them
   and any other metadata to `<BPN>-<PV>.inc` under `includes-{ros1,ros2}`. Create other `.inc`-s where necessary. When everything
-  has been migrated, `git rm -r v1-recipes-ros2`.
 - Support use of the Connext and OpenSplice DDS implementations.
 - If any of unprefixed `<ROS_BUILD_TYPE>.bbclass` files are no longer referenced, do `git mv`-s to rename them to
   `ros_<ROS_BUILD_TYPE>.bbclass`. Remove any other `.bbclass` files that are no longer referenced, eg,
@@ -1137,7 +1151,6 @@ include ${PN}-${ROS_DISTRO}.inc
 
 ### Milestone 10: ROS World on `qemux86` and `raspberrypi3` (ROS 1 **melodic** and OE-Core **thud** with Qt 5.9)
 - (TBD)
-- When everything has been migrated, `git rm -r v1-recipes-ros1`.
 - Submit PR-s to add the dependencies found to be missing in the `package.xml` files of the **melodic** versions of the upstream
   ROS components.
 
@@ -1253,6 +1266,11 @@ include ${PN}-${ROS_DISTRO}.inc
    be added to the images?
 
 ## Change Log
+
+### Revision 39
+- Add instructions on how to update the platform package mappings used by **superflore**.
+- Add refactoring into sublayers as items for ROS_SUPERFLORE_GENERATION_SCHEME 2.
+- Remove `v1-recipes-{ros1,ros2}` and `unused-recipes-ros1` as part of Milestone 5.
 
 ### Revision 38
 - Add instructions on how to install and use **superflore** to generate recipes.
