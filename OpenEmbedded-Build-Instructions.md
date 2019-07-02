@@ -1,8 +1,9 @@
 # OpenEmbedded Build Instructions
 
-Revision: 8 Published: 2019-06-27
+Revision: 9 Published: 2019-07-02
 
-These instructions are for building ROS 2 **crystal** and **dashing** using OpenEmbedded **thud** (Yocto 2.6.x) on Ubuntu **bionic** (18.04).
+These instructions are for building ROS 2 **crystal** and **dashing** using OpenEmbedded **thud** (Yocto 2.6.x) on Ubuntu
+**bionic** (18.04).
 
 Additional information on `meta-ros` can be found in
 [**Superflore** OE Recipe Generation Scheme](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme).
@@ -23,6 +24,9 @@ Additional information on `meta-ros` can be found in
  **NOTE:** If you have previously done this using the `[morty-draft]` branch, please start again from scratch.
 
     ``` sh
+    mkdir <NEW-PROJECT-DIR>
+    cd <NEW-PROJECT-DIR>
+
     # The final branch for OpenEmbedded "thud" is not yet available. In the meantime, use a rebaseable draft of the branch.
     git clone -b thud-draft git@github.com:ros/meta-ros
     mkdir conf
@@ -40,7 +44,8 @@ Additional information on `meta-ros` can be found in
     mkdir build
     ln -snf ../conf build/.
 
-    # Set up the shell environment for this build and create a conf/local.conf .
+    # Set up the shell environment for this build and create a conf/local.conf . We expect all of the variables below to be unset.
+    unset BDIR BITBAKEDIR BUILDDIR OECORELAYERCONF OECORELOCALCONF OECORENOTESCONF OEROOT TEMPLATECONF
     source openembedded-core/oe-init-build-env
 
     # The current directory is now the build directory; return to the original.
@@ -235,6 +240,10 @@ webOS OSE automatically starts networking; issuing `/etc/init.d/networking start
   ```
 
 ## Change Log
+
+### Revision 9
+- Clarify that the build environment setup instructions are for a new project without any settings in the environment of variables
+  used by `openembedded-core/oe-init-build-env`.
 
 ### Revision 8
 - Update for the migration to OpenEmbedded **thud**.
