@@ -1,6 +1,6 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 37  Published: 2019-06-27
+Revision: 38  Published: 2019-07-02
 
 ## General
 
@@ -46,6 +46,37 @@ Revision: 37  Published: 2019-06-27
 - Commits that are specific to a particular OE release have `[<OE RELEASE>] ` at the beginning of their summary lines.
 - By default, you will need to `source ros_setup.<SHELL>` before using ROS. This can be done implicitly for login shells by adding
   `DISTRO_FEATURES_append = " ros-implicit-workspace"` to your `conf/local.conf`.
+
+## Usage
+
+### Installation
+
+- Follow the instructions [here](https://github.com/ros-infrastructure/superflore#installation) to install **superflore**. Then
+  issue:
+
+    ``` sh
+    sudo rosdep init
+    rosdep update
+    ```
+
+- Setup a build environment for `meta-ros` by following the instructions
+  [here](https://github.com/ros/meta-ros/wiki/OpenEmbedded-Build-Instructions#build-environment-setup).
+
+### Recipe Generation
+
+- Generate and commit the recipes and other files for a ROS_DISTRO on a branch named `[superflore/<DATETIME>]` by issuing:
+
+    ``` sh
+    cd meta-ros
+    sh scripts/ros-generate-recipes.sh ROS_DISTRO
+    cd ..
+    ```
+
+- Build the images, which will be done using the newly generated recipes, and run the sanity test -- instructions are
+  [here](https://github.com/ros/meta-ros/wiki/OpenEmbedded-Build-Instructions#building-images).
+
+- Push the branch upstream and create a pull request. Use the contents of `.pr-title.tmp` for the title of the pull request and
+  the contents of `.pr-message.tmp` for the description of the pull request.
 
 ## Layout
 
@@ -122,6 +153,10 @@ files/<ROS_DISTRO>/superflore-change-summary.txt
 - Rename the **superflore** entry point `superflore-gen-meta-pkgs` to `superflore-gen-oe-recipes`.
 - **superflore** implements the semantics of `rosdep --skip-keys "<PACKAGES-TO-SKIP>"`, where the `<PACKAGES-TO-SKIP>` list that
   must be specified whenever **superflore** is run depends on ROS_DISTRO:
+    - **kinetic**:
+        - catkin_virtualenv: Requires Python 3; it is not used by any other ROS 1 package.
+        - flatbuffers: It is a fork of <https://github.com/google/flatbuffers> that's not used by any other ROS 1 package.
+        - octovis: It has dependencies on Qt4 packages; it is not used by any other ROS 1 package.
     - **melodic**:
         - catkin_virtualenv: Requires Python 3; it is not used by any other ROS 1 package.
         - flatbuffers: It is a fork of <https://github.com/google/flatbuffers> that's not used by any other ROS 1 package.
@@ -1218,6 +1253,10 @@ include ${PN}-${ROS_DISTRO}.inc
    be added to the images?
 
 ## Change Log
+
+### Revision 38
+- Add instructions on how to install and use **superflore** to generate recipes.
+- Specify the skip list for **kinetic**.
 
 ### Revision 37
 - Retain the original layer version 1 implementation in a branch named `[legacy]`.
