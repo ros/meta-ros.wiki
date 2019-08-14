@@ -1,10 +1,10 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 40  Published: 2019-08-14
+Revision: 41  Published: 2019-08-28
 
 ## General
 
-- It appears that the ros-intrastructure convention is to have the data for all of the releases (ROS calls them "distros")
+- It appears that the ros-infrastructure convention is to have the data for all of the releases (ROS calls them "distros")
   available in `[master]` instead of having separate branches for each release/distro. `meta-ros` follows this convention;
   however, it follows the OE convention of layers having different branches for different OE-Core release series and not having
   release version tags.
@@ -44,8 +44,9 @@ Revision: 40  Published: 2019-08-14
   Python 3 with ROS 1 will not be supported.
 - Commits that are specific to a particular ROS_DISTRO have `{<ROS_DISTRO>} ` at the beginning of their summary lines.
 - Commits that are specific to a particular OE release have `[<OE RELEASE>] ` at the beginning of their summary lines.
-- By default, you will need to `source ros_setup.<SHELL>` before using ROS. This can be done implicitly for login shells by adding
-  `DISTRO_FEATURES_append = " ros-implicit-workspace"` to your `conf/local.conf`.
+- By default, you will need to `source ros_setup.<SHELL>` before using ROS 2 or `/opt/ros/ROS_DISTRO/setup.<SHELL>` before using
+  ROS 1. This can be done implicitly for login shells by adding `"ros-implicit-workspace"` to `EXTRA_IMAGE_FEATURES` in your
+  `conf/local.conf`.
 
 ## Usage
 
@@ -153,7 +154,7 @@ files/<ROS_DISTRO>/superflore-change-summary.txt
   `*-<PV>*.inc` is where the metadata that will need to be checked for validity with each new `<PV>` is placed, eg, missing
    dependencies or the patch files that are appended to `SRC_URI`. Always use `bitbake -e` to confirm that files are being
    included, ie, that they have been named correctly.
-- `_<ROS_DISTRO_BASELINE_PLATFORM>`, `_<ROS_DISTRO_TYPE>-distro`, `_<ROS_DISTRO>`,  and `_<ROS_COMPONENT_TYPE>-component`
+- `_<ROS_DISTRO_BASELINE_PLATFORM>`, `_<ROS_DISTRO_TYPE>-distro`, `_<ROS_DISTRO>`, and `_<ROS_COMPONENT_TYPE>-component`
   overrides can be used on variables in these files.
 - Be careful when using the standard OE `_<DISTRO>` override because this layer is intended to also be usable with other OE distro
   layers, eg, `meta-webosose`.
@@ -652,14 +653,14 @@ require conf/ros-distro/include/${ROS_DISTRO}/ros-distro-preferred-versions.inc
 
 # Give ROS billing in DISTRO_NAME if being used in a foreign DISTRO.
 ROS_DISTRO_NAME_PREPEND ?= "${@'' \
-                               if d.getVar('DISTRO', True) ==  d.getVar('ROS_DISTRO_TYPE', True) else \
+                               if d.getVar('DISTRO', True) == d.getVar('ROS_DISTRO_TYPE', True) else \
                                'ROS ' + d.getVar('ROS_VERSION', True) + ' with ' \
                              }"
 DISTRO_NAME_prepend = "${ROS_DISTRO_NAME_PREPEND}"
 
 # Append the ROS metadata version to DISTRO_VERSION if being used in a foreign DISTRO.
 ROS_OE_DISTRO_VERSION_APPEND ?= "${@'' \
-                                    if d.getVar('DISTRO', True) ==  d.getVar('ROS_DISTRO_TYPE', True) else \
+                                    if d.getVar('DISTRO', True) == d.getVar('ROS_DISTRO_TYPE', True) else \
                                     '+' + d.getVar('ROS_DISTRO_METADATA_VERSION', True) \
                                   }"
 DISTRO_VERSION_append = "${ROS_OE_DISTRO_VERSION_APPEND}"
@@ -737,7 +738,7 @@ ROS_SUPERFLORE_GENERATED_BUILDTOOLS += " \
 - All non-platform packages that appear with different versions in multiple layers are initially blacklisted. When a dependency on
   a blacklisted non-platform package is found, the version of it to use is selected, an entry made in
   `ros-distro-preferred-versions.inc`, and the entry removed from `ros-distro-recipe-blacklist.inc`.
-- Also, `PNBLACKLIST[<PN>]` settings that override those in `ros-distro-platform-ecipe-blacklist.inc` go here.
+- Also, `PNBLACKLIST[<PN>]` settings that override those in `ros-distro-platform-recipe-blacklist.inc` go here.
 
 ### `classes/ros_opt_prefix.bbclass` (renamed)
 - Rename from `classes/ros.bbclass`.
@@ -781,8 +782,7 @@ FILES_${PN}-dev_prepend = " \
 ``` bitbake
 inherit ros_component
 
-# Place metadata unique to components of type "ros1" here.
-inherit ros_opt_prefix
+# Place metadata here that is unique to components of type "ros1" (as determined by ros_distro__get_component_type())
 ```
 
 ### `classes/ros2_component.bbclass` (new)
@@ -790,15 +790,11 @@ inherit ros_opt_prefix
 ``` bitbake
 inherit ros_component
 
-# Place metadata unique to components of type "ros2" here.
+# Place metadata here that is unique to components of type "ros2" (as determined by ros_distro__get_component_type())
 
 # https://index.ros.org/doc/ros2/Installation/Linux-Development-Setup/#id3 says LANG must be in the environment. Allow it to be
 # overridden in local.conf . (Can't place in conf/layer.conf as it causes do_patch() to fail when building linux-raspberrypi.)
 export LANG ??= "en_US.UTF-8"
-
-FILES_${PN}_prepend = " \
-    ${datadir}/ament_index \
-"
 ```
 
 ### `classes/ros_distro.bbclass` (new)
@@ -817,6 +813,7 @@ DISTROOVERRIDES .= ":${ROS_DISTRO_BASELINE_PLATFORM}:${ROS_DISTRO_TYPE}-distro:$
 inherit ros_distro
 
 # Place metadata unique to ROS 1 distros here.
+inherit ros_opt_prefix
 
 # ROS 1 distros consist solely of components of type "ros1".
 def ros_distro__get_component_type(component, d):
@@ -930,19 +927,32 @@ include ${PN}-${ROS_DISTRO}.inc
 - Allows `RDEPENDS_${PN}` to be overridden, eg, to conditionalize the packages that depend on values being present in
   `DISTRO_FEATURES`.
 
-## Defer Until ROS_SUPERFLORE_GENERATION_SCHEME 2
+## Layer Version 3 (ROS_SUPERFLORE_GENERATION_SCHEME 2)
 
-- Refactoring of `meta-ros.git` into sublayers: `meta-ros-common`, `meta-<ROS_DISTRO_TYPE>`, `meta-<ROS_DISTRO_TYPE>-<ROS_DISTRO>`
+- Restructure `meta-ros.git` into sublayers: `meta-ros-common`, `meta-<ROS_DISTRO_TYPE>`, `meta-<ROS_DISTRO_TYPE>-<ROS_DISTRO>`
   and get rid of setting `ROS_DISTRO` in `conf/bblayers.conf`. Thanks, [Windel Bouwman](https://github.com/windelbouwman), for
-  this excellent suggestion.
-- Moving Python 3.7 (and others?) into a `meta-ros-backports-2.7` (or `meta-ros-backports-warrior`) sublayer.
-- Support for building packages from a ROS 1 distro for inclusion with a ROS 2 distro.
-- Generation of recipes that use the Git fetcher or fetch developer uploaded releases instead of fetching the GitHub archive
+  this [excellent suggestion](https://discourse.ros.org/t/ros2-yocto-meta-layer/9643/13).
+  Also, this will make is much simpler to support building packages from a ROS 1 distro for inclusion with a ROS 2 distro.
+- Move recipes for components found in `files/<ROS_DISTRO>/newer-platform-components.list` to
+  `meta-ros-common/recipes-infrastructure`.
+- Move Python 3.7 (and others?) into a `meta-ros-backports-warrior` sublayer.
+- Move recipes imported from other layers into `meta-ros-common/recipes-imported-<source-layer>`.
+- Collapse and rename `includes-ros*/*/*.inc` -> `recipes-appends/*/*.bbappends`. This means there is no longer a use for
+  `ROS_COMPONENT_TYPE` => drop it, `*_component.bbclass`, and the `${ROS_COMPONENT_TYPE}-component` field from `DISTROOVERRIDES`.
+  Move the contents of `ros_component.bbclass` into `ros_distro.bbclass`. Because there are now separate layers for each
+  ROS_DISTRO, each`recipes-appends` tree only provide metadata for a single version of a recipe, which mean that `.inc`-s are no
+  longer needed.
+- Generate recipes that use the Git fetcher or fetch developer uploaded releases instead of fetching the GitHub archive
   tarballs (whose checksums are not guaranteed to stay the same). See
   [here](http://lists.openembedded.org/pipermail/openembedded-devel/2019-May/199646.html). Eventually, `meta-ros` will use a
   version of OE that has a
   [QA check for this](http://git.openembedded.org/openembedded-core/commit/?h=master-next&id=b57bd55ceba2281a927efd74e8466a0cbf6c8011).
   Also, there are manually created recipes which will need to be changed.
+- Simplify the image names: `core-image-ros-*` -> `ros-image-*` and `*-image-ros-roscore` -> `*-image-ros-core`.
+
+## Defer Until ROS_SUPERFLORE_GENERATION_SCHEME 3
+
+- Completing support for building packages from a ROS 1 distro for inclusion with a ROS 2 distro.
 - Generation of recipes for components whose repos are not on GitHub.
 - Generation of `<BPN>*_git.bb` with a `SRC_URI` that fetches from HEAD of branch
   `repositories.<COMPONENT>.release.source.version` of repo `repositories.<COMPONENT>.release.source.url`. These will allow the
@@ -1035,7 +1045,7 @@ include ${PN}-${ROS_DISTRO}.inc
   versions that appear in Ubuntu **bionic** and `files/<ROS_DISTRO>/newer-platform-components.list`.
 - Use **superflore** to generate recipes for **melodic**, **bouncy**, **crystal**, and **dashing**. This will allow the next step
   to operate on all of the manually created recipes that will eventually have generated recipes.
-- `git mv` the subdirectories `recipes-{ros1,ros2}/<ROS_SUPERFLORE_GENERATED_RECIPES_FOR_COMPONENTS>` for each of the three
+- `git mv` the subdirectories `recipes-{ros1,ros2}/<ROS_SUPERFLORE_GENERATED_RECIPES_FOR_COMPONENTS>` for each of the four
   ROS_DISTROs. Use `bitbake-layers show-recipes --multiple` to ensure that there are no duplicated recipes: it uncovered that the
   recipes for these components that appear in `ROS_SUPERFLORE_GENERATED_RECIPES_FOR_COMPONENTS` are in different subdirectories
   from `recipes-{ros1,ros2}/<COMPONENT>`:
@@ -1070,11 +1080,12 @@ include ${PN}-${ROS_DISTRO}.inc
   for packages needed for `core-image-ros-roscore`.
 - Confirm that all of the builds of the `*-vendor` packages do the right thing.
 - Prefix the setup scripts provided by `ros-workspace` with `ros_` and install them under `/usr/bin`.
-- Done when the `core-image-ros-world` images for `qemux86` and `raspberrypi3` boot and can perform these basic ROS actions:
+- Done when the `core-image-ros-world` images for `qemux86` and `raspberrypi3` boot and can perform these basic ROS 2 actions:
 
   ``` text
-    # source ros_setup.sh
     # /etc/init.d/networking start     # Without a network connection, there's no output from "ros2 topic echo /chatter"
+    # ping lge.com
+    # source ros_setup.sh
     # ros2 topic list
     /parameter_events
     /rosout
@@ -1106,9 +1117,9 @@ include ${PN}-${ROS_DISTRO}.inc
 - Remove any licenses under `licenses` that are now supplied upstream.
 - Remove any scripts under `scripts` and `lib` that are no longer applicable.
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
-  `qemux86` and `raspberrypi3` and the basic ROS actions shown in Milestone 2 run successfully on them. Additionally, when running
-  `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key and allow the settings for
-  **Network** to be launched.. Note that webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is
+  `qemux86` and `raspberrypi3` and the basic ROS 2 actions shown in Milestone 2 run successfully on them. Additionally, when
+  running `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key and allow the settings for
+  **Network** to be launched. Note that webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is
   unnecessary.
 
 ### Milestone 4: ROS World with webOS OSE on `qemux86` and `raspberrypi3` (ROS 2 **crystal** and OE-Core **thud**) [COMPLETED]
@@ -1119,9 +1130,9 @@ include ${PN}-${ROS_DISTRO}.inc
   longer needed. Use `bitbake-layers show-recipes --multiple` to find these recipes.
 - Update `files/*-crystal.mcf` to fetch from the `thud` branches.
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
-  `qemux86` and `raspberrypi3` and the basic ROS actions shown in Milestone 2 run successfully on them. Additionally, when running
-  `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key and allow the settings for
-  **Network** to be launched.. Note that webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is
+  `qemux86` and `raspberrypi3` and the basic ROS 2 actions shown in Milestone 2 run successfully on them. Additionally, when
+  running `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key and allow the settings for
+  **Network** to be launched. Note that webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is
   unnecessary.
 
 ### Milestone 5: ROS World with webOS OSE on `qemux86` and `raspberrypi3` (ROS 2 **dashing** and OE-Core **thud**) [COMPLETED]
@@ -1139,28 +1150,134 @@ include ${PN}-${ROS_DISTRO}.inc
   versions that appear in Ubuntu **bionic** and `files/dashing/newer-platform-components.list`.
 - `git rm -r v1-recipes-ros1 v1-recipes-ros2 unused-recipes-ros1`
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
-  `qemux86` and `raspberrypi3` and the basic ROS actions shown in Milestone 2 run successfully on them. Additionally, when running
-  `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key and allow the settings for
-  **Network** to be launched.. Note that webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is
+  `qemux86` and `raspberrypi3` and the basic ROS 2 actions shown in Milestone 2 run successfully on them. Additionally, when
+  running `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key and allow the settings for
+  **Network** to be launched. Note that webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is
   unnecessary.
 
-### Milestone 6: ROS World with webOS OSE on `qemux86` and `raspberrypi3` (ROS 2 **crystal**, **dashing** and OE-Core **thud** with Qt 5.9)
-- Document what was done for Milestone 4 on a **How to Support a New ROS Distro** wiki page.
-    - Update ROS_DISTRO_RELEASE_DATE when update is announced.
-- Document what was done for Milestone 5 on a **How to Support a New OpenEmbedded Release** wiki page.
-- (TBD)
-- Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully for
-  `qemux86` and `raspberrypi3` and the basic ROS actions shown in Milestone 2 run successfully on them. Additionally, when running
-  `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key and allow the settings for
-  **Network** to be launched.. Note that webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is
-  unnecessary.
-- Update the version of **Qt** in the **Dependency Requirements** tables for **crystal** and **dashing** on
-  [REP 2000](http://www.ros.org/reps/rep-2000.html).
+### Milestone 6: ROS Core with webOS OSE on `qemux86` and `raspberrypi3` (ROS 1 **melodic** and OE-Core **thud**)
+- Decide whether the ROS packages should installed under `/opt/ros/<ROS_DISTRO>` or folded into the rest of the OS under `/usr`
+  -- see [Issue #3](#Issues). Until this is decided. ROS 1 distros will install them under `/opt/ros/<ROS_DISTRO>` and ROS 2
+  distros will continue to install them under `/usr`.
+- Set `LAYERSERIES_COMPAT_ros-layer` to `thud` as it will be the only OE-Core release series with which the **melodic** `meta-ros`
+  will be tested.
+- Add `melodic` to `ROS_DISTRO_COMPAT`.
+- Now that `[morty-draft]` is gone, drop all of the **morty**-related commits from `[thud-draft]`.
+- Don't support EusLisp and Lisp => add Lisp-related packages to the skip list for **melodic** (and **kinetic**).
+- Add simulation-related packages to the skip list for **melodic** (and **kinetic**).
+- Temporarily add settings for the `ROS_UNRESOLVED_PLATFORM_PKG_*` variables to `conf/ros-distro/include/melodic/ros-distro.inc`
+  until `bitbake core-image-core` parses successfully. Use the
+  [OpenEmbedded Layer Index](http://layers.openembedded.org/layerindex/branch/thud/recipes/) to see which recipes are provided by
+  the **thud** branches of the layers in `open-embedded-core` and `meta-openembedded`. Import recipes that are found in other
+  branches or layers. Create recipes for the remainder. Where possible, use the version of the component that appears in
+  Ubuntu **bionic-updates**; if not, record the differences in the version differences tables.
+- Re-run **ros-generate-recipes** for **crystal** and **dashing**, replacing the existing commits.
+- Add entries to `base.yaml` or `python.yaml` for platform packages for which `ROS_UNRESOLVED_PLATFORM_PKG_*` settings were added
+  to `conf/ros-distro/include/melodic/ros-distro.inc`. Remove the settings, re-run **ros-generate-recipes**, and confirm that
+  `bitbake core-image-ros-roscore` parses successfully. Create a PR for the `base.yaml` and `python.yaml` changes.
+- If a package that previously had a manually created recipe now has a generated one, add `inherit ros_recipe_now_generated` to
+  its manually created recipe. Use `bitbake-layers show-recipes --multiple` after configuring with `ros1-melodic.mcf` to find
+  these packages.
+- Initially blacklist all packages that appear with different versions in multiple layers in the appropriate
+  `ros-distro*-recipe-blacklist.inc` file. Use `bitbake-layers show-recipes --multiple` after configuring with
+  `webos-melodic.mcf` to find these packages. When a dependency on a blacklisted package is found, select the version of it to
+  use, make an entry in `ros-distro*-preferred-versions.inc`, and remove the entry from `ros-distro*-recipe-blacklist.inc`.
+- Update the versions of recipes under `recipes-devtools/python` if any have changed in
+  `files/melodic/newer-platform-components.list`.
+- Migrate patches, etc. from `[legacy]` into the appropriate `.inc` file under `includes-ros1`. Create other
+  `.inc` files where necessary, especially for build tools. Only do this for the packages needed for `core-image-ros-roscore`.
+- Create any necessary patches and add them and any other metadata to `<BPN>-<PV>.inc`
+  under `includes-ros1`. Create other `.inc`, where necessary, especially for new build tools.
+- Update `catkin.bbclass` and `ros_opt_prefix.bbclass` for `meta-ros` layer version 2.
+- Document what was done on a **How to Support a New ROS Distro** wiki page.
+- Done when the `core-image-ros-roscore` (`DISTRO = "ros1"`) and `webos-image-ros-roscore` (`DISTRO = "webos"`) images for `qemux86`
+  and `raspberrypi3` boot and can perform these basic ROS 1 actions:
 
-### Milestone 7: ROS 2 with webOS OSE on Beanbird Bot (ROS 2 **dashing** and OE-Core **thud** with Qt 5.9)
+  ``` text
+    # /etc/init.d/networking start
+    # ping lge.com
+    # source /opt/ros/melodic/setup.sh
+    # roscore &
+    ...
+    started core service [/rosout]
+    # rosnode list
+    /rosout
+    # rosnode info /rosout
+    --------------------------------------------------------------------------------
+    Node [/rosout]
+    Publications:
+    * /rosout_agg [rosgraph_msgs/Log]
+
+    Subscriptions:
+    * /rosout [unknown type]
+
+    Services:
+    * /rosout/get_loggers
+    * /rosout/set_logger_level
+
+
+    contacting node http://127.0.0.1:34643/ ...
+    Pid: 1363
+  ```
+
+  (from http://wiki.ros.org/ROS/Tutorials/UnderstandingNodes). Additionally, when running `webos-image-ros-roscore`, the webOS OSE
+  menu must appear after pressing the **Windows** key and allow the settings for **Network** to be launched. Note that webOS OSE
+  automatically starts networking; issuing `/etc/init.d/networking start` is unnecessary.
+
+### Milestone 7: TurtleBot 3 Waffle Pi (using model B not B+) with webOS OSE (ROS 1 **melodic** and OE-Core **thud**)
+- Introduce new images `core-image-ros-turtlebot3-core` and `webos-image-ros-turtlebot3-core` that contain the packages required
+  for core TurtleBot 3 operation listed
+  [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#3-install-dependent-packages-on-turtlebot-pc)
+  and [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/appendix_raspi_cam/#installation). Introduce a
+  `turtlebot3-remote-roscore` value for `IMAGE_FEATURES` that adds `turtlebot3-bringup` instead of `turtlebot3` to
+  `IMAGE_INSTALL`.
+- Introduce new images `core-image-ros-turtlebot3-all` and `webos-image-ros-turtlebot3-all` that contain all the ROS 1
+  packages mentioned in the [TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/) that are part
+  of **melodic** (**pano_ros** and several of the SLAM methods aren't).
+- Temporarily add settings for the `ROS_UNRESOLVED_PLATFORM_PKG_*` variables to `conf/ros-distro/include/melodic/ros-distro.inc`
+  until `bitbake core-image-ros-turtlebot3-core` parses successfully. Use the
+  [OpenEmbedded Layer Index](http://layers.openembedded.org/layerindex/branch/thud/recipes/) to see which recipes are provided by
+  the **thud** branches of the layers in `open-embedded-core` and `meta-openembedded`. Import recipes that are found in other
+  branches or layers. Create recipes for the remainder. Where possible, use the version of the component that appears in
+  Ubuntu **bionic-updates**; if not, record the differences in the version differences tables.
+- Add entries to `base.yaml` or `python.yaml` for platform packages for which `ROS_UNRESOLVED_PLATFORM_PKG_*` settings were added
+  to `conf/ros-distro/include/melodic/ros-distro.inc`. Remove the settings, re-run **ros-generate-recipes**, and confirm that
+  `bitbake core-image-ros-turtlebot3-core` parses successfully. Create a PR for the `base.yaml` and `python.yaml` changes.
+- Done when `core-image-ros-turtlebot3-all` (`DISTRO = "ros2"`) and `webos-image-ros-turtlebot3-all` (`DISTRO = "webos"`) build
+  successfully for `raspberrypi3` and the basic ROS 1 actions shown in Milestone 6 and the
+  [TurtleBot 3 bringup instructions](http://emanual.robotis.com/docs/en/platform/turtlebot3/bringup/#run-roscore) run successfully
+  on them. (If `[WARN] [1566598470.489845]: Failed to get param: timeout expired` is output, restart and try again.) Additionally,
+  when running `webos-image-ros-turtlebot3-all`, the webOS OSE menu must appear after pressing the **Windows** key and allow the
+  settings for **Network** to be launched. Note that webOS OSE automatically starts networking; issuing
+  `/etc/init.d/networking start` is unnecessary.
+
+### Milestone 8: Implement layer version 3
+- Update this document with the file layout and content changes for layer version 3.
+- Update **superflore** to implement ROS_SUPERFLORE_GENERATION_SCHEME 3.
+- Demonstrate the it's possible to add a ROS 1 package to a ROS 2 image and that it functions.
+- Simplify image names: `core-image-ros-*` -> `ros-image-*` and `*-image-ros-roscore` -> `*-image-ros-core`.
+- Rename the existing `[thud-draft]` branch in `meta-ros` to be `[legacy-v2-draft]` one week after announcing the change.
+- Make layer version 3 public first in a rebaseable branch named `[master-draft]`. Its `files/*.mcf` will fetch from the
+  `[master]` branches,
+- A new rebaseable `[thud-draft]` will track `[master-draft]` until it contains a commit that does not belong in `[thud-draft]`.
+  Its `files/*.mcf` will fetch from the `[thud]` branches,
+
+### Milestone 9: Initial support for OE-Core **warrior**
+- Limit to ROS Core on `qemux86` and `raspberrypi3` for ROS 2 **crystal**, **dashing**, ROS 1 **melodic**.
+- Add `warrior` to `LAYERSERIES_COMPAT_ros-layer`.
+- Drop the `meta-ros-backports-warrior` layer.
+- Update `files/*.mcf` to fetch from the `warrior` branches.
+- Update the version differences tables for the platform packages provided by **warrior**.
+- A new rebaseable `[warrior-draft]` will be created and follow `[master-draft]` until it contains a commit that does not belong
+  in `[warrior-draft]`. Its `files/*.mcf` will fetch from the `[warrior]` branches.
+- Document what was done on a **How to Support a New OpenEmbedded Release** wiki page.
+- Done when `ros-image-core` builds `qemux86` and `raspberrypi3` successfully for **crystal**, **dashing**, and **melodic**, and
+  the basic ROS actions shown in Milestones 2 and 6 run successfully on them.
+
+### Milestone 10: ROS 2 with webOS OSE on Beanbird Bot (ROS 2 **dashing** and OE-Core **thud**)
 - (TBD)
 
-### Milestone 8: All ROS 2 packages on `qemux86` and `raspberrypi3` (ROS 2 **dashing** and OE-Core **thud** with Qt 5.9)
+### Milestone 11: All ROS 2 packages on `qemux86` and `raspberrypi3` (ROS 2 **crystal**, **dashing** and OE-Core **thud**, **warrior**)
 - For the remainder of the packages whose recipes are generated by **superflore**, create any necessary patches and add them
   and any other metadata to `<BPN>-<PV>.inc` under `includes-{ros1,ros2}`. Create other `.inc`-s where necessary. When everything
 - Support use of the Connext and OpenSplice DDS implementations.
@@ -1168,22 +1285,14 @@ include ${PN}-${ROS_DISTRO}.inc
   `ros_<ROS_BUILD_TYPE>.bbclass`. Remove any other `.bbclass` files that are no longer referenced, eg,
   `pythonpath-insane.bbclass`.
 - Done when `core-image-ros-world` (`DISTRO = "ros2"`) and `webos-image-ros-world` (`DISTRO = "webos"`) build successfully with
-  all `DISTRO_FEATURES` enabled for `qemux86` and `raspberrypi3` and the basic ROS actions shown in Milestone 2 run successfully
+  all `DISTRO_FEATURES` enabled for `qemux86` and `raspberrypi3` and the basic ROS 2 actions shown in Milestone 2 run successfully
   on them. Additionally, when running `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key
-  and allow the settings for **Network** to be launched.. Note that webOS OSE automatically starts networking; issuing
+  and allow the settings for **Network** to be launched. Note that webOS OSE automatically starts networking; issuing
   `/etc/init.d/networking start` is unnecessary.
 - Submit PR-s to add the dependencies found to be missing in the `package.xml` files of the **dashing** versions of the upstream
   ROS components.
 
-### Milestone 9: ROS Core on `qemux86` and `raspberrypi3` (ROS 1 **melodic** and OE-Core **thud** with Qt 5.9)
-- Set `LAYERSERIES_COMPAT_ros-layer` to `thud` as it will be the only OE-Core release series with which the **melodic** `meta-ros`
-  will continue to be tested.
-- Add `melodic` to `ROS_DISTRO_COMPAT`.
-- Add entries to `base.yaml` or `python.yaml` for platform packages whose mappings in `files/melodic/rosdep-resolve.yaml` do not
-  contain `@<OE-LAYER>`.
-- (TBD)
-
-### Milestone 10: ROS World on `qemux86` and `raspberrypi3` (ROS 1 **melodic** and OE-Core **thud** with Qt 5.9)
+### Milestone 12: ROS World on `qemux86` and `raspberrypi3` (ROS 1 **melodic** and OE-Core **thud**, **warrior**)
 - (TBD)
 - Submit PR-s to add the dependencies found to be missing in the `package.xml` files of the **melodic** versions of the upstream
   ROS components.
@@ -1199,24 +1308,29 @@ include ${PN}-${ROS_DISTRO}.inc
 1. Should the commits to `meta-ros` be required to have a `Signed-off-by:` line (see
    [here](https://discourse.ros.org/t/starting-to-enforce-developer-certificate-of-origin-dco-for-some-ros-2-repos/7420))?
 1. Should the ROS packages be installed under `/opt/ros/<ROS_DISTRO>` or folded into the rest of the OS under `/usr`? If the
-   latter, then where should what's installed by the `*-vendor` packages be placed?
+   latter, then where should what's installed by the `*-vendor` packages be placed? Selecting the former would seem to guarantee
+   that ROS 1 packages can be added to ROS 2 distros, but would violate the
+   (Filesystem Hierarchy Standard)[http://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch03s13.html] because ROS is not an add-on, but
+   fundamental to the operation of the image. Discuss at [`meta-ros.git` #639](https://github.com/ros/meta-ros/issues/639).
 1. Does `rosdep init; rosdep update` need to be run to use the ROS 1 or ROS 2 runtimes? (For ROS 1,
    [this](http://wiki.ros.org/action/fullsearch/Installation/Ubuntu#melodic.2BAC8-Installation.2BAC8-Ubuntu.Initialize_rosdep)
    states "yes". For ROS 2, it's not mentioned [here](https://index.ros.org/doc/ros2/Installation/Linux-Install-Debians/), so that
-   implies  "no".)
+   implies "no".) **DECISION:** Yes for TurtleBot 3 under ROS 1. Although the **melodic** ROS 1 runtime appears to operate
+   correctly without running them, `turtlebot3_bringup turtlebot3_robot.launch` outputs that
+   _the rosdep view is empty: call 'sudo rosdep init' and 'rosdep update'_.
 2. Should there be separate branches in `meta-ros` for each OE-Core release series, or should `[master]` attempt to support them
    all. **DECISION:** Have separate branches in `meta-ros` for each OE-Core release series. This will allow the layer to be able
    to achieve "Yocto Project Compatible" status (as can be inferred from the program's
    [registration page](https://www.yoctoproject.org/ecosystem/branding/compatible-registration/) ).
 3. Are there some packages whose nature is such that it doesn't make sense to build them with OE?, ie, they would never be run on
-   an actual robot.
+   an actual robot. Discuss at [`meta-ros.git` #640](https://github.com/ros/meta-ros/issues/640).
 4. Is the specified metadata versioning convention acceptable? -- see [here](#confros-distroros-distroconf-new).
 5. Is the value of `MAINTAINER` correct?
-6. OpenEmbedded **thud** has later versions than Ubuntu **bionic** of the following packages depended on directly by
+6. OE-Core **thud** has later versions than Ubuntu **bionic-updates** of the following packages depended on directly by
    **melodic**, **crystal**, and **dashing** packages. Must any be downgraded?
 
-    | Package | Ubuntu **bionic** | OE **thud** / webOS OSE |
-    | ------- | ----------------- | ----------------------- |
+    | Package | Ubuntu **bionic-updates** | OE-Core **thud** / webOS OSE |
+    | ------- | ------------------------- | ---------------------------- |
     | asio | 1.10.8 | 1.12.1 |
     | boost | 1.65.1 | 1.68.0 |
     | cmake | 3.10.2 | 3.12.2 |
@@ -1227,22 +1341,23 @@ include ${PN}-${ROS_DISTRO}.inc
     | freetype | 2.8.1 | 2.9.1 |
     | gcc/g++ | 7.4.0 | 8.2.0 |
     | git | 2.17.1 | 2.18.1 |
+    | gnupg | 2.2.4 | 2.2.12 |
     | gpgme | 1.10.0 | 1.11.1 |
     | libeigen | 3.3.4 | 3.3.5 |
     | libjpeg-turbo | 1.5.2 | 2.0.0 |
     | libogg | 1.3.2 | 1.3.3 |
-    | libpcre | 8.39 b| 8.42 |
+    | libpcre | 8.39 | 8.42 |
     | libtinyxml2 | 6.0.0 | 6.2.0 |
-    | libusb1 | 1.0.21  | 1.0.22 |
+    | libusb1 | 1.0.21 | 1.0.22 |
     | libx11 | 1.6.4 | 1.6.6 |
     | libxml2 | 2.9.4 | 2.9.8 |
     | linux-yocto | 4.15.0 | 4.18.27 |
     | lz4 | r131 | 1.8.2 |
-    | pkgconfig | 0.29.1  | 0.29.2 |
+    | pkg-config | 0.29.1 | 0.29.2 |
     | poco | 1.8.0 | 1.9.0 |
     | python-future | 0.15.2 | 0.16.0 |
     | python-lxml | 4.2.1 | 4.2.4 |
-    | python-pyserial | 3.0.1 | 3.4 |
+    | python-numpy | 1.13.3 | 1.14.5 |
     | python-sip | 4.19.7 | 4.19.13 |
     | python3 | 3.6.7 | 3.7.2 (meta-ros) |
     | python3-lxml | 4.2.1 | 4.2.4 |
@@ -1259,21 +1374,23 @@ include ${PN}-${ROS_DISTRO}.inc
     | udev | 237 | (eudev) 3.2.7 [if not using systemd] |
     | yaml-cpp | 0.5.2 | 0.6.2 (meta-ros) [**melodic** only] |
 
-6. OpenEmbedded **thud** has earlier versions than Ubuntu **bionic** of the following packages depended on directly by
-    **melodic**, **crystal**, and **dashing** packages that are likely to be difficult to upgrade. Must any be upgraded?
+6. OE-Core **thud**, webOS OSE , and Ubuntu **bioni-updates** all have different versions of the following packages depended
+   on directly by **melodic**, **crystal**, and **dashing** packages:
 
-    | Package | Ubuntu **bionic** | OE **thud** / webOS OSE |
-    | ------- | ----------------- | ----------------------- |
-    | ffmpeg | 3.4.6 | 2.3.6 |
-    | linux-raspberrypi | 4.15.0 | 4.4.50 |
-    | mesa | 18.2.8 | 18.1.9 / 17.1.7 |
-    | openssl | 1.1.0g | 1.0.2r |
-    | qtbase | 5.9.5 | 5.6.3 |
+    | Package | Ubuntu **bionic-updates** | OE-Core **thud** | webOS OSE |
+    | ------- | ------------------------- | ---------------- | --------- |
+    | ffmpeg | 3.4.6 | 4.0.2 | 2.3.6 |
+    | linux-raspberrypi | 4.15.0 | 4.14.98 | 4.4.50 |
+    | mesa | 19.0.8 | 18.1.9 | 17.1.7 |
+    | openssl | 1.1.1 | 1.1.1b | 1.0.2r |
+    | qtbase | 5.9.5 | 5.11.3 | 5.6.3 |
 
 7. Should the recipes for the components found in `files/<ROS_DISTRO>/newer-platform-components.list` be moved to a separate
-   `recipes-ros-intrastructure` or, better, `recipes-extra` tree?
+   `recipes-ros-infrastructure` or, better, `recipes-extra` tree? **DECISION:** Move to `recipes-infrastructure` because most of
+   them are in the `ros-infrastructure` GitHub organization.
 7. Is there any value in having separate `includes-{ros1,ros2}` trees? Having a single tree would simplify certain things, such as
-   knowing which tree under which to add `.inc` files for a new component.
+   knowing which tree under which to add `.inc` files for a new component. **DECISION:** Experience has shown that there is no
+   value in having this distinction.
 8. Since all OE metadata is MIT-licensed, should change the "Distributed under the terms of the BSD license" generated line be
    changed to say "MIT"? Or, perhaps, drop the line entirely? **DECISION:** Drop the line.
 9. Should the OE `PR` variable be appended to the same way as `meta-webosose` does? **DECISION:** No. The recipes will not assign
@@ -1291,22 +1408,45 @@ include ${PN}-${ROS_DISTRO}.inc
 3. Should the values of `DISTRO_FEATURES` specify capabilities of robots instead of groups of packages?
 4. Should `packagegroup-ros2-world` be dropped? **DECISION:** It can't be dropped until its reference is removed from
    `meta-webosose`.
-5. Should the `ament-*` and `rosidl-default-generators` packages be removed from the images?  **DECISION:** Yes. Other images
+5. Should the `ament-*` and `rosidl-default-generators` packages be removed from the images? **DECISION:** Yes. Other images
    will eventually be defined that allow development on the target.
 6. Should `python3-argcomplete` for command completions (see <https://index.ros.org/doc/ros2/Installation/Linux-Install-Debians/>)
    be added to the images?
 
 ## Change Log
 
+### Revision 41
+- Drop Milestone 6; it's a duplicate of Milestone 5.
+- Add milestones for supporting **melodic** on the TurtleBot 3 Waffle Pi.
+- Layer version 1 installs packages built with **catkin** under `/opt/ros/<ROS_DISTRO>`. Continue this in layer version 2 for
+  **melodic** even though they're installed under `/usr` for ROS 2 distros until a decision is made as to which prefix will be
+  used for both ROS versions.
+- Change the baseline for the version differences tables to be **bionic-updates** because those versions are most likely to be the
+  ones actually in use.
+- Convert the second version differences table to be one that lists the packages whose versions are different in all of
+  OE-Core **thud**, webOS OSE, and Ubuntu **bioni-updates**.
+- Update the version differences tables for more of the platform packages used by **melodic**.
+- Move all metadata out of `ros?_component.bbclass`. Everything is either actually dependent on `ROS_BUILD_TYPE` or on the ROS
+  distro version.
+- Drop all of the **morty**-related commits from `[thud-draft]` in Milestone 6
+- Change `ros-implicit-workspace` to be a value for `IMAGE_FEATURES` instead of for `DISTRO_FEATURES`.
+- Always start networking before `source`-ing `*setup.sh`.
+- Group ROS_SUPERFLORE_GENERATION_SCHEME 2 items that relate to restructuring the layout of `meta-ros` into a definition for a
+  third version of the layer. Move the others into ROS_SUPERFLORE_GENERATION_SCHEME 3. Add a milestone for the implementation of
+  Layer Version 3.
+- Add a milestone for initial support of OE-Core **warrior** and add **warrior** to what subsequent milestones support.
+- Create `meta-ros` GitHub issues for two of the items under **Issues** and state the decisions made for 3 others.
+- Fix typos.
+
 ### Revision 40
 - Change how platform packages without a mapping in `rosdep/base.yaml` or `rosdep/python.yaml` are handled so that it's possible
   to specify all of the mappings that **bitbake** requires in order to parse the metadata for a particular recipe without having
   to rerun **ros-generate-recipes** multiple times. Do this by having **superflore** use
-  `${ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG>}` as the mapped value and add assignments of the form
+  `${ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG>}` as the mapped value and adding assignments of the form
   `ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG> = "UNRESOLVED-<PLATFORM_PKG>"` to
   `conf/ros-distro/include/<ROS_DISTRO>/generated-ros-distro.inc`. These assignments are then overridden in
   `conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc` until `rosdep/base.yaml` and `rosdep/python.yaml` are updated and
-  **ros-generate-recipes** rerun. **superflore** no longer uses the OpenEmbedded Layer Index to guess the mapping; drop an item
+  **ros-generate-recipes** rerun. **superflore** no longer uses the OpenEmbedded Layer Index to guess the mappings; drop an item
   from ROS_SUPERFLORE_GENERATION_SCHEME 2 related to this.
 - Have the value for `ROS_DISTRO_RELEASE_DATE` be an argument to **ros-generate-recipes** => it's a generated setting and
   therefore appears in `conf/ros-distro/include/<ROS_DISTRO>/generated-ros-distro.inc` instead of it being a manually set one in
@@ -1342,7 +1482,7 @@ include ${PN}-${ROS_DISTRO}.inc
 - Without a network connection, there's no output from `ros2 topic echo /chatter` => startup networking before testing the ROS
   basic actions (and make other tweaks).
 - Indicate that Milestones 4 and 5 have been completed.
-- Move the creation of the **How to ...** wiki pages to Milestone 6.
+- Move the creation of the **How to ...** wiki pages to Milestones 6 and 9.
 - Slightly change the criterion for considering webOS OSE "done".
 - Add an issue concerning adding the checksums to `<ROS_DISTRO>-cache.yaml`.
 - Add `rosidl-default-generators` to the list of development packages to be removed from images.
@@ -1419,7 +1559,7 @@ include ${PN}-${ROS_DISTRO}.inc
 - Ignore the branch name when generating `files/<ROS_DISTRO>/superflore-change-summary.txt`.
 - There is no longer a default `ROS_DISTRO` => abort the build unless one is specified in `conf/bblayers.conf`.
 - Revert dropping the second argument to `d.getVar()` when it's the default `True` so as to be compatible with **morty**.
-- Clarify that the tables of packages with version differences between OpenEmbedded **thud** and Ubuntu  **bionic** only contain
+- Clarify that the tables of packages with version differences between OpenEmbedded **thud** and Ubuntu **bionic** only contain
   direct dependencies of ROS packages, including some from **melodic**.
 - OpenEmbedded **thud** provides a later version of `python-future` than Ubuntu **bionic** does; add an entry to the table.
   `opencv` v3.2.0 has been backported into `meta-ros`. Drop its entry (and the bogus one for `libxaw`) from the table.
@@ -1589,7 +1729,7 @@ include ${PN}-${ROS_DISTRO}.inc
   `ros_superflore_generated__get_recipes_tree()`.
 - Add two items to the list for ROS_SUPERFLORE_GENERATION_SCHEME 2.
 - Specific the skip list for **melodic**.
-- List an alternative name for `recipes-ros-intrastructure`: `recipes-extra`.
+- List an alternative name for `recipes-ros-infrastructure`: `recipes-extra`.
 - Add an issue concerning the license notice that appears in generated files.
 - Fix typos.
 
@@ -1690,7 +1830,7 @@ include ${PN}-${ROS_DISTRO}.inc
   two with `distro_` and `dgrp_` (respectively) when forming `.bbclass` basenames.
 - Add new lists `ROS_SUPERFLORE_GENERATED_RECIPES` and`ROS_SUPERFLORE_GENERATED_TESTS` to
  `conf/<ROS_DISTRO>/generated-ros-distro.conf`.
-- Mention a special case that **superflore**  must be modified to handle.
+- Mention a special case that **superflore** must be modified to handle.
 - Can't generate the list of layer dependencies automatically because some are conditional based on what `DISTRO_FEATURES` are
   enabled.
 
