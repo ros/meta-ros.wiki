@@ -1,6 +1,6 @@
 # OpenEmbedded Build Instructions
 
-Revision: 9 Published: 2019-07-02
+Revision: 10 Published: 2019-08-20
 
 These instructions are for building ROS 2 **crystal** and **dashing** using OpenEmbedded **thud** (Yocto 2.6.x) on Ubuntu
 **bionic** (18.04).
@@ -175,6 +175,7 @@ Note that without a network connection, there's no output from `ros2 topic echo 
 ``` text
 # source ros_setup.sh
 # /etc/init.d/networking start
+# ping lge.com
 # ros2 topic list
 /parameter_events
 /rosout
@@ -238,8 +239,15 @@ webOS OSE automatically starts networking; issuing `/etc/init.d/networking start
     meta-ros/scripts/mcf -f conf/$cfg
   }
   ```
+- WiFi does not work when running webOS OSE images on the B+ model of the Raspberry Pi 3. The symptom is that
+  **Network Configuration** spins forever waiting for the list of SSIDs to appear.
 
 ## Change Log
+
+### Revision 10
+- Push (unforced) a commit that enables the Ethernet connection when running webOS OSE images on the B+ model of the Raspberry
+  Pi 3; however, the Wi-Fi remains broken. Add an item to this effect under **Usage Notes**.
+- Add `ping lge.com` to the sanity test to confirm that networking is working.
 
 ### Revision 9
 - Clarify that the build environment setup instructions are for a new project without any settings in the environment of variables
