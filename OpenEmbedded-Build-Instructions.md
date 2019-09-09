@@ -1,9 +1,9 @@
 # OpenEmbedded Build Instructions
 
-Revision: 10 Published: 2019-08-20
+Revision: 11 Published: 2019-09-09
 
-These instructions are for building ROS 2 **crystal** and **dashing** using OpenEmbedded **thud** (Yocto 2.6.x) on Ubuntu
-**bionic** (18.04).
+These instructions are for building ROS 2 **crystal** and **dashing**, and the "core" portion of ROS 1 **melodic** using
+OpenEmbedded **thud** (Yocto 2.6.x) on Ubuntu **bionic** (18.04).
 
 Additional information on `meta-ros` can be found in
 [**Superflore** OE Recipe Generation Scheme](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme).
@@ -37,6 +37,8 @@ Additional information on `meta-ros` can be found in
     # cfg=webos-crystal.mcf
     # cfg=ros2-dashing.mcf
     # cfg=webos-dashing.mcf
+    # cfg=ros1-melodic.mcf
+    # cfg=webos-melodic.mcf
     meta-ros/scripts/mcf -f conf/$cfg
 
     # oe-init-build-env defaults to using "./build" as the build directory. Bitbake expects to find the "conf" subdirectory under
@@ -90,6 +92,16 @@ Additional information on `meta-ros` can be found in
 
     # Any other additions to the file go here.
 
+    # Uncomment to allow "root" to ssh into the device. Not needed for webOS OSE because it implicitly adds this feature.
+    # EXTRA_IMAGE_FEATURES += "ssh-server-dropbear"
+
+    # Uncomment to include the package management utilities in the image ("opkg", by default). Not needed for webOS OSE because it
+    # implicitly adds this feature.
+    # EXTRA_IMAGE_FEATURES += "package-management"
+
+    # Uncomment to have all interactive shells implicitly source "setup.sh" (ROS 1) or "ros_setup.sh" (ROS 2).
+    # EXTRA_IMAGE_FEATURES += "ros-implicit-workspace"
+
     # vvvvvvvvvvvvvvvvv In the future, tools will expect to find this line.
     # ROS-ADDITIONS-END
     ```
@@ -98,7 +110,7 @@ Additional information on `meta-ros` can be found in
 
 Various **WARNING**-s will be issued by **bitbake** when building these images. They can be ignored.
 
-### `DISTRO = ros2` Images
+### `DISTRO = ros1 or `DISTRO = ros2` Images
 
 #### `core-image-ros-roscore`
 
@@ -123,7 +135,7 @@ for more information.
 #### `core-image-ros-world`
 
 By default, this image contains all of the "non-optional" ROS packages. In the future, you will be able to include "optional" ones
-by setting `DISTRO_FEATURES` in `conf/local.conf`.
+by setting `DISTRO_FEATURES` in `conf/local.conf`. Currently, this image does not build for **melodic**.
 
 ``` sh
 source openembedded-core/oe-init-build-env
@@ -156,7 +168,7 @@ for more information.
 #### `webos-image-ros-world`
 
 By default, this webOS OSE image contains all of the "non-optional" ROS packages. In the future, you will be able to include
-"optional" ones by setting `DISTRO_FEATURES` in `conf/local.conf`.
+"optional" ones by setting `DISTRO_FEATURES` in `conf/local.conf`. Currently, this image does not build for **melodic**.
 
 ``` sh
 source openembedded-core/oe-init-build-env
@@ -168,14 +180,40 @@ bitbake webos-image-ros-roscore
 
 For now, only the barest minimum sanity testing is done on these images:
 
-### ROS Sanity Test
+### ROS 1 Sanity Test
+
+```text
+# ping lge.com
+# source /opt/ros/melodic/setup.sh
+# roscore &
+...
+started core service [/rosout]
+# rosnode list
+/rosout
+# rosnode info /rosout
+--------------------------------------------------------------------------------
+Node [/rosout]
+Publications:
+* /rosout_agg [rosgraph_msgs/Log]
+
+Subscriptions:
+* /rosout [unknown type]
+
+Services:
+* /rosout/get_loggers
+* /rosout/set_logger_level
+
+contacting node http://127.0.0.1:34643/ ...
+Pid: 1363
+```
+
+### ROS 2 Sanity Test
 
 Note that without a network connection, there's no output from `ros2 topic echo /chatter`.
 
 ``` text
-# source ros_setup.sh
-# /etc/init.d/networking start
 # ping lge.com
+# source ros_setup.sh
 # ros2 topic list
 /parameter_events
 /rosout
@@ -197,12 +235,11 @@ data: Hello world
 
 ### webOS OSE Sanity Test
 
-The webOS OSE menu must appear after pressing the **Windows** key and allow the settings for **Network** to be launched. Note that
-webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is unnecessary.
+The webOS OSE menu must appear after pressing the **Windows** key and allow the settings for **Network** to be launched.
 
 ## Usage Notes
 
-- If you previously had been building from the `[morty-draft]` branch, please start again from scratch.
+- If you previously had been building from the now deleted `[morty-draft]` branch, please start again from scratch.
 - The images are placed in `TMPDIR/deploy/images/MACHINE`. We've found [**balenaEtcher**](https://www.balena.io/etcher/) to be an
   excellent tool for flashing them to SD cards.
 - These images default to being non-production: the `root` account has no password.
@@ -214,13 +251,8 @@ webOS OSE automatically starts networking; issuing `/etc/init.d/networking start
 - In order to run ROS commands, you must set up a ROS workspace by issuing:
 
   ``` sh
-  source ros_setup.sh
-  ```
-
-  When using the `core-image-ros-*` images, you must also manually start up networking:
-
-  ``` sh
-  /etc/init.d/networking start
+  source /opt/ros/ROS_DISTRO/setup.sh       # ROS 1
+  source ros_setup.sh                       # ROS 2
   ```
 
 - The *.mcf files do not pin the commit of `meta-ros`; to update it to its current head, issue:
@@ -231,6 +263,8 @@ webOS OSE automatically starts networking; issuing `/etc/init.d/networking start
   # cfg=webos-crystal.mcf
   # cfg=ros2-dashing.mcf
   # cfg=webos-dashing.mcf
+  # cfg=ros1-melodic.mcf
+  # cfg=webos-melodic.mcf
   meta-ros/scripts/mcf -f conf/$cfg
 
   # If there happens to be a new version of $cfg in meta-ros, update conf/$cfg and rerun:
@@ -239,10 +273,26 @@ webOS OSE automatically starts networking; issuing `/etc/init.d/networking start
     meta-ros/scripts/mcf -f conf/$cfg
   }
   ```
+
+- WiFi does not work "out-of-the-box" on the `core-image-ros-*` images.
 - WiFi does not work when running webOS OSE images on the B+ model of the Raspberry Pi 3. The symptom is that
   **Network Configuration** spins forever waiting for the list of SSIDs to appear.
 
 ## Change Log
+
+### Revision 11
+- Force push to `[thud-draft]` to publish numerous changes, in particular:
+    - `*-roscore` images can be built for **melodic**. Note that you must set the environment variable `ROS_IP` or `ROS_HOSTNAME`
+      before `source`-ing `setup.sh` if the machine will be communicating with remote ROS nodes.
+    - The recipes for **crystal** were regenerated based on its 2019-09-05 release.
+    - webOS OSE images now continuously synchronize the machine's time with `time.google.com`. Previously, it was only set once at
+      startup.
+    - webOS OSE images now have all of the kernel modules installed. Previously, only a portion were.
+    - webOS OSE images for `qemux86` now have `linux-yocto` v4.18.
+    - `core-image-ros-*` images now contain **connman**, which means that Etherent networking is automatically started. (However,
+      WiFi isn't; add an item mentioning this under **Usage Notes**.)
+- Add instructions for building **melodic** images.
+- Document various values for `EXTRA_IMAGE_FEATURES` that can be set in `conf/local.conf`.
 
 ### Revision 10
 - Push (unforced) a commit that enables the Ethernet connection when running webOS OSE images on the B+ model of the Raspberry
