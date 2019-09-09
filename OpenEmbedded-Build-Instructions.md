@@ -1,16 +1,17 @@
 # OpenEmbedded Build Instructions
 
-Revision: 11 Published: 2019-09-09
+Revision: 12 Published: 2019-09-18
 
 These instructions are for building ROS 2 **crystal** and **dashing**, and the "core" portion of ROS 1 **melodic** using
-OpenEmbedded **thud** (Yocto 2.6.x) on Ubuntu **bionic** (18.04).
+OpenEmbedded **thud** (Yocto 2.6.x) on Ubuntu **bionic** (18.04). There is also support for building images for the TurtleBot 3
+Waffle Pi under ROS 1 **melodic**.
 
 Additional information on `meta-ros` can be found in
 [**Superflore** OE Recipe Generation Scheme](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme).
 
 ## Build Environment Setup
 
-- Install these prerequisites once:
+1. Install these prerequisites once:
 
     ``` sh
     sudo apt-get install gawk wget git-core diffstat unzip texinfo gcc-multilib \
@@ -20,7 +21,7 @@ Additional information on `meta-ros` can be found in
     sudo locale-gen en_US.utf8
     ```
 
-- Setup **bitbake** and OE-Core using a separate disk for the build artifacts (~100GB required if the working files are kept).
+2. Setup **bitbake** and OE-Core using a separate disk for the build artifacts (~100GB required if the working files are kept).
  **NOTE:** If you have previously done this using the `[morty-draft]` branch, please start again from scratch.
 
     ``` sh
@@ -58,7 +59,7 @@ Additional information on `meta-ros` can be found in
     mkdir -p /absolute/path/to/directory/on/separate/disk
     ```
 
-- Add this to the bottom of `conf/local.conf`:
+3. Add this to the bottom of `conf/local.conf`:
 
     ``` bitbake
     # ROS-ADDITIONS-BEGIN
@@ -92,11 +93,12 @@ Additional information on `meta-ros` can be found in
 
     # Any other additions to the file go here.
 
-    # Uncomment to allow "root" to ssh into the device. Not needed for webOS OSE because it implicitly adds this feature.
+    # Uncomment to allow "root" to ssh into the device. Not needed for images with webOS OSE because it implicitly adds this
+    # feature.
     # EXTRA_IMAGE_FEATURES += "ssh-server-dropbear"
 
-    # Uncomment to include the package management utilities in the image ("opkg", by default). Not needed for webOS OSE because it
-    # implicitly adds this feature.
+    # Uncomment to include the package management utilities in the image ("opkg", by default). Not needed for images with
+    # webOS OSE because it implicitly adds this feature.
     # EXTRA_IMAGE_FEATURES += "package-management"
 
     # Uncomment to have all interactive shells implicitly source "setup.sh" (ROS 1) or "ros_setup.sh" (ROS 2).
@@ -110,7 +112,7 @@ Additional information on `meta-ros` can be found in
 
 Various **WARNING**-s will be issued by **bitbake** when building these images. They can be ignored.
 
-### `DISTRO = ros1 or `DISTRO = ros2` Images
+### `DISTRO = ros1` or `DISTRO = ros2` Images
 
 #### `core-image-ros-roscore`
 
@@ -122,7 +124,7 @@ cd -
 bitbake core-image-ros-roscore
 ```
 
-To include additional ROS packages in this image, append them to the `IMAGE_INSTALL` variable in `conf/local.conf`:
+To include additional packages in this image, append them to the `IMAGE_INSTALL` variable in `conf/local.conf`:
 
 ``` bitbake
 IMAGE_INSTALL_append_pn-core-image-ros-roscore = " <PKG1> <PKG2> ..."
@@ -135,12 +137,51 @@ for more information.
 #### `core-image-ros-world`
 
 By default, this image contains all of the "non-optional" ROS packages. In the future, you will be able to include "optional" ones
-by setting `DISTRO_FEATURES` in `conf/local.conf`. Currently, this image does not build for **melodic**.
+by setting `DISTRO_FEATURES` in `conf/local.conf`. Currently, this image does not build for ROS 1 **melodic**.
 
 ``` sh
 source openembedded-core/oe-init-build-env
 cd -
 bitbake core-image-ros-world
+```
+
+#### `core-image-ros-turtlebot3-core` (ROS 1 **melodic** on `raspberrypi3` only)
+
+This image contains the packages required for the core TurtleBot 3 operation listed
+[here](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#3-install-dependent-packages-on-turtlebot-pc)
+and [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/appendix_raspi_cam/#installation). (Note that
+[this](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#4-usb-settings) is not needed, because the
+images use `root` for their user account.)
+
+``` sh
+source openembedded-core/oe-init-build-env
+cd -
+bitbake core-image-ros-turtlebot3-core
+```
+
+To include additional packages in this image, append them to the `IMAGE_INSTALL` variable in `conf/local.conf`:
+
+``` bitbake
+IMAGE_INSTALL_append_pn-core-image-ros-turtlebot3-core = " <PKG1> <PKG2> ..."
+```
+
+#### `core-image-ros-turtlebot3-all` (ROS 1 **melodic** on `raspberrypi3` only)
+
+By default, this webOS OSE image contains all of the non-simulation related `turtlebot3-` prefixed packages and their
+prerequisities mentioned in the [TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/). (Note
+that [this](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#4-usb-settings) is not needed, because
+the images use `root` for their user account.)
+
+``` sh
+source openembedded-core/oe-init-build-env
+cd -
+bitbake core-image-ros-turtlebot3-all
+```
+
+To include additional packages in this image, append them to the `IMAGE_INSTALL` variable in `conf/local.conf`:
+
+``` bitbake
+IMAGE_INSTALL_append_pn-core-image-ros-turtlebot3-all = " <PKG1> <PKG2> ..."
 ```
 
 ### `DISTRO = webos` Images
@@ -168,12 +209,53 @@ for more information.
 #### `webos-image-ros-world`
 
 By default, this webOS OSE image contains all of the "non-optional" ROS packages. In the future, you will be able to include
-"optional" ones by setting `DISTRO_FEATURES` in `conf/local.conf`. Currently, this image does not build for **melodic**.
+"optional" ones by setting `DISTRO_FEATURES` in `conf/local.conf`. Currently, this image does not build for ROS 1 **melodic**.
 
 ``` sh
 source openembedded-core/oe-init-build-env
 cd -
 bitbake webos-image-ros-roscore
+```
+
+#### `webos-image-ros-turtlebot3-core` (ROS 1 **melodic** on `raspberrypi3` only)
+
+By default, this webOS OSE image contains the packages required for the core TurtleBot 3 operation listed
+[here](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#3-install-dependent-packages-on-turtlebot-pc)
+and [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/appendix_raspi_cam/#installation).
+
+Note that [this](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#4-usb-settings) is not needed,
+because the images use `root` for their user account.
+
+``` sh
+source openembedded-core/oe-init-build-env
+cd -
+bitbake webos-image-ros-turtlebot3-core
+```
+
+To include additional ROS packages in this image, append them to the `IMAGE_INSTALL` variable in `conf/local.conf`:
+
+``` bitbake
+IMAGE_INSTALL_append_pn-webos-image-ros-turtlebot3-core = " <PKG1> <PKG2> ..."
+```
+
+#### `webos-image-ros-turtlebot3-all` (ROS 1 **melodic** on `raspberrypi3` only)
+
+By default, this webOS OSE image contains all of the non-simulation related `turtlebot3-` prefixed packages and their
+prerequisities mentioned in the [TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/).
+
+Note that [this](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#4-usb-settings) is not needed,
+because the images use `root` for their user account.
+
+``` sh
+source openembedded-core/oe-init-build-env
+cd -
+bitbake webos-image-ros-turtlebot3-all
+```
+
+To include additional ROS packages in this image, append them to the `IMAGE_INSTALL` variable in `conf/local.conf`:
+
+``` bitbake
+IMAGE_INSTALL_append_pn-webos-image-ros-turtlebot3-all = " <PKG1> <PKG2> ..."
 ```
 
 ## Image Sanity Testing
@@ -237,6 +319,15 @@ data: Hello world
 
 The webOS OSE menu must appear after pressing the **Windows** key and allow the settings for **Network** to be launched.
 
+### TurtleBot 3 Sanity Test
+
+Follow the [TurtleBot 3 Bringup Instructions](http://emanual.robotis.com/docs/en/platform/turtlebot3/bringup/#run-roscore). If the
+message:
+
+    [WARN] [<timestamp>]: Failed to get param: timeout expired
+
+appears, restart **turtlebot3_bringup** and try again.
+
 ## Usage Notes
 
 - If you previously had been building from the now deleted `[morty-draft]` branch, please start again from scratch.
@@ -248,13 +339,16 @@ The webOS OSE menu must appear after pressing the **Windows** key and allow the 
 - When using the `webos-image-ros-*` images, press the **Windows** key to bring up the webOS OSE menu. Navigate to the network
   settings page to discover the IP address assigned by DHCP to the Ethernet connection, and its MAC address. Once you know the
   MAC address of a connection, you can use `ip neigh` from another Linux machine to discover it's IP address.
-- In order to run ROS commands, you must set up a ROS workspace by issuing:
+- If you have not added `ros-implicit-workspace` to `IMAGE_FEATURES`, you must set up a ROS workspace explicitly by issuing:
 
   ``` sh
   source /opt/ros/ROS_DISTRO/setup.sh       # ROS 1
   source ros_setup.sh                       # ROS 2
   ```
 
+- When using the `webos-image-ros-*` images, you can arrange for per-device configuration by attaching a USB flash drive
+  containing an executable `rc.local` script under `USBROOT/webos-device-config/v1`. If present, it will be run by the
+  `/etc/rc.local` on the device. An example `rc.local` script can be found under `meta-ros/files/examples/webos-device-config/v1`.
 - The *.mcf files do not pin the commit of `meta-ros`; to update it to its current head, issue:
 
   ``` sh
@@ -277,21 +371,63 @@ The webOS OSE menu must appear after pressing the **Windows** key and allow the 
 - WiFi does not work "out-of-the-box" on the `core-image-ros-*` images.
 - WiFi does not work when running webOS OSE images on the B+ model of the Raspberry Pi 3. The symptom is that
   **Network Configuration** spins forever waiting for the list of SSIDs to appear.
+- If a webOS OSE image is booted without a display connected, start up is delayed (**systemd** waits for 90s for a event that
+  never arrives because **luna-surfacemanager** has crashed).
+
+### TurtleBot 3 Waffle Pi with webOS OSE Usage
+There is no need to compile packages on the TurtleBot 3. The `webos-image-ros-turtlebot3-all` image contains all of the packages
+that exist in ROS1 **melodic** needed to run the examples in the
+[TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/)
+-- except those related to simulation and the visualization applications (eg **RViz**, **rqt**), which must continue to be run on
+a remote PC. (Also note that `turtlebot3-follower` does not run due to a missing dependency.)
+
+For example, the SLAM application can be run on the TurtleBot 3 by issuing the usual command, adding the option not to launch
+**RViz**:
+
+```sh
+# roslaunch turtlebot3_slam turtlebot3_slam.launch slam_methods:=gmapping open_rviz:=false
+```
+
+The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `karto` can also be specified.
+
+#### Tips
+- If you add `ros-implicit-workspace` to `IMAGE_FEATURES`, then you won't have to issue `source /opt/ros/ROS_DISTRO/setup.sh`
+  every time you login.
+- If your TurtleBot 3 has a Raspberry Pi 3 model B instead of a B+, we recommend creating a device configuration USB flash drive
+  so that when the TurtleBot 3 starts up, it's connected to a WiFi network. You can use the example in
+  `meta-ros/files/examples/webos-device-config/v1/rc.local` as a starting point. Remember to change its file mode to be
+  executable.
 
 ## Change Log
 
+### Revision 12
+- Push (unforced) to `[thud-draft]` to publish numerous changes, in particular:
+  - Added support for creating images for the TurtleBot 3 Waffle Pi under ROS 1 **melodic**:
+    - There are `core-image-ros-turtlebot3-core` and `webos-image-ros-turtlebot3-core` images that contain the packages required
+      for the core TurtleBot 3 operation listed
+      [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#3-install-dependent-packages-on-turtlebot-pc)
+      and [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/appendix_raspi_cam/#installation).
+    - There are `core-image-ros-turtlebot3-all` and `webos-image-ros-turtlebot3-all` images that contain all of the non-simulation
+      related `turtlebot3-` prefixed packages in ROS 1 **melodic** and their prerequisities mentioned in the
+      [TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/)
+  - Per-device configuration using a USB flash drive can be done when using webOS OSE images.
+  - The recipes for ROS 1 **melodic** were regenerated from its 2019-09-10 release.
+  - The Raspberry Pi video camera is now enabled.
+- Convert the items under **Build Environment Setup** to numbered steps.
+- Add instructions for building the TurtleBot 3 images, a TurtleBot 3 sanity test, and a section on its usage.
+
 ### Revision 11
 - Force push to `[thud-draft]` to publish numerous changes, in particular:
-    - `*-roscore` images can be built for **melodic**. Note that you must set the environment variable `ROS_IP` or `ROS_HOSTNAME`
-      before `source`-ing `setup.sh` if the machine will be communicating with remote ROS nodes.
-    - The recipes for **crystal** were regenerated based on its 2019-09-05 release.
+    - `*-roscore` images can be built for ROS 1 **melodic**. Note that you must set the environment variable `ROS_IP` or
+      `ROS_HOSTNAME` before `source`-ing `setup.sh` if the machine will be communicating with remote ROS nodes.
+    - The recipes for ROS 2 **crystal** were regenerated based on its 2019-09-05 release.
     - webOS OSE images now continuously synchronize the machine's time with `time.google.com`. Previously, it was only set once at
       startup.
     - webOS OSE images now have all of the kernel modules installed. Previously, only a portion were.
     - webOS OSE images for `qemux86` now have `linux-yocto` v4.18.
     - `core-image-ros-*` images now contain **connman**, which means that Etherent networking is automatically started. (However,
       WiFi isn't; add an item mentioning this under **Usage Notes**.)
-- Add instructions for building **melodic** images.
+- Add instructions for building ROS 1 **melodic** images.
 - Document various values for `EXTRA_IMAGE_FEATURES` that can be set in `conf/local.conf`.
 
 ### Revision 10
@@ -324,7 +460,7 @@ The webOS OSE menu must appear after pressing the **Windows** key and allow the 
 - Fix typo.
 
 ### Revision 5
-- Update the plans for **dashing** support.
+- Update the plans for ROS 2 **dashing** support.
 - Simpify and clarify the build setup instructions. Also make them more robust.
 - Add a note on to how update `meta-ros`.
 - Fix typos.
