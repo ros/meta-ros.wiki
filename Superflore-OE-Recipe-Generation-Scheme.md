@@ -1,6 +1,6 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 42  Published: 2019-09-09
+Revision: 43  Published: 2019-11-13
 
 ## General
 
@@ -35,10 +35,10 @@ Revision: 42  Published: 2019-09-09
         {<ROS_DISTRO>} Sync to <ROS_DISTRO>-cache.yaml as of <DATETIME>
 
   where `<DATETIME>` is the value that is assigned to `ROS_SUPERFLORE_GENERATION_DATETIME` (see below). The body of the commit
-  message contains the command line used and a list of the packages changed. **superflore** pushes the commit to an upstream
-  branch named `superflore/<DATETIME>` and creates a draft pull request for the repo and branch specified by the values given for
-  `--upstream-repo` and `--upstream-branch` with a title and description duplicating the commit message, but with Markdown
-  formatting added.
+  message contains the command line used and a list of the packages changed. Unless given the `--dry-run` or `--no-branch` option,
+  **superflore** pushes the commit to an upstream branch named `superflore/<ROS_DISTRO>/<RELEASE-YYYYMMDD>` and creates a draft
+  pull request for the repo and branch specified by the values given for `--upstream-repo` and `--upstream-branch` with a title
+  and description duplicating the commit message, but with Markdown formatting added.
 - **superflore** enforces generating recipes for a single ROS_DISTRO at a time.
 - In order to reduce the number of recipes for Python platform packages that will need to be manually created, the optional use of
   Python 3 with ROS 1 will not be supported.
@@ -60,7 +60,7 @@ Revision: 42  Published: 2019-09-09
     rosdep update
     ```
 
-- Clone <https://github.com/ros/rosdistro> into a local `rosdistro` directory.
+- Clone <https://github.com/ros/rosdistro.git> into a local `rosdistro` directory.
 
 - Edit the `https://raw.githubusercontent.com/ros/rosdistro/master/rosdep/*.yaml` lines in
   `/etc/ros/rosdep/sources.list.d/20-default.list` (created by `rosdep init`) to point to the local directory.
@@ -70,19 +70,32 @@ Revision: 42  Published: 2019-09-09
 
 ### Recipe Generation
 
-- Generate and commit the recipes and other files for a ROS_DISTRO on the branch `[superflore/<DATETIME>]` by issuing:
+- Generate and commit a `files/<ROS_DISTRO>/cache.yaml` for a ROS_DISTRO on the branch
+  `[superflore/<ROS_DISTRO>>/<RELEASE-YYYYMMDD>]` from a specified commit of `ros/rosdistro.git` by issuing:
 
     ``` sh
     cd meta-ros
-    [SUPERFLORE_GEN_OE_RECIPES=/path/to/superflore-gen-oe-recipes] sh scripts/ros-generate-recipes.sh ROS_DISTRO YYYYMMDD __all__
+    sh scripts/ros-generate-cache.sh ROS_DISTRO RELEASE-YYYYMMDD PATH-TO-LOCAL-ROS-ROSDISTRO ROS-ROSDISTRO-COMMIT
     cd ..
     ```
 
-  where YYYYMMDD is the value for `ROS_DISTRO_RELEASE_DATE`, which is taken from the release announcement or the last field of
-  the `release-ROS_DISTRO-YYYYMMDD` tag. Prior to the first release of ROS_DISTRO, specify "" for YYYYMMDD.
+    RELEASE-YYYYMMDD is the value for `ROS_DISTRO_RELEASE_DATE`, which is taken from the release announcement or the last field of
+    the `release-ROS_DISTRO-YYYYMMDD` tag. Prior to the first release of ROS_DISTRO, specify "" for RELEASE-YYYYMMDD. The
+    `cache.yaml` is generated from the ROS-ROSDISTRO-COMMIT commit of the local `ros/rosdistro.git` created in the previous step
+    at PATH-TO-LOCAL-ROS-ROSDISTRO.
+
+- Generate and commit the recipes and other files from the `files/<ROS_DISTRO>/cache.yaml` generated in the previous step by
+  issuing:
+
+    ``` sh
+    cd meta-ros
+    [SUPERFLORE_GEN_OE_RECIPES=/path/to/superflore-gen-oe-recipes] sh scripts/ros-generate-recipes.sh ROS_DISTRO
+    cd ..
+    ```
+
 - If there are entries in `files/<ROS_DISTRO>/rosdep-resolve.yaml` whose values are of the form `${ROS_UNRESOLVED_PLATFORM_PKG_*}`
-  (see [below](#filesros_distrorosdep-resolveyaml) ), add `openembedded` stanzas to `rosdistro/rosdep/base.yaml` or
-  `rosdistro/rosdep/python.yaml` for them:
+  (see [below](#filesros_distrorosdep-resolveyaml) ), add `openembedded` stanzas to `ros/rosdistro/rosdep/base.yaml`,
+  `ros/rosdistro/rosdep/python.yaml`. or `ros/rosdistro/rosdep/ruby.yaml` for them:
 
   ``` yaml
   <PLATFORM-PKG>:
@@ -93,9 +106,9 @@ Revision: 42  Published: 2019-09-09
   and regenerate the recipes. `<OE-RECIPE>` is the name of a recipe, not the name of a package built by a recipe. It must never
   have a `-native` suffix. If `<PLATFORM-PKG>` is a Python package that is not prefixed with `python-` or `python3-`, then
   `<OE-RECIPE>` is prefixed with `${PYTHON_PN}-`. A value of `[]` will prevent the generation of a dependency on
-  `<PLATFORM-PKG>`. But because the `rosdistro/rosdep/*.yaml` files aren't versioned, do not use `[]` to eliminate a dependency
-  that could be needed in another ROS_DISTRO. Instead, leave it unmapped and set `ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM-PKG>` to
-  `""` in `conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc`.
+  `<PLATFORM-PKG>`. But because the `ros/rosdistro/rosdep/*.yaml` files are used for all ROS_DISTRO-s, do not use `[]` to
+  eliminate a dependency that might be needed in another ROS_DISTRO. Instead, leave it unmapped and set
+  `ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM-PKG>` to `""` in `conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc`.
 
 - Build the images, which will be done using the newly generated recipes, and run the sanity test -- instructions are
   [here](https://github.com/ros/meta-ros/wiki/OpenEmbedded-Build-Instructions#building-images).
@@ -103,7 +116,7 @@ Revision: 42  Published: 2019-09-09
 - Push the branch upstream and create a pull request. Use the contents of `.pr-title.tmp` for the title of the pull request and
   the contents of `.pr-message.tmp` for the description of the pull request.
 
-- If any of the `rosdistro/rosdep/*.yaml` were updated, issue a pull request for <https://github.com/ros/rosdistro>.
+- If any of the `ros/rosdistro/rosdep/*.yaml` files were updated, issue a pull request for <https://github.com/ros/rosdistro>.
 
 ## Layout
 
@@ -134,9 +147,13 @@ conf/ros-distro/include/<ROS_DISTRO>/generated-superflore-datetime.inc
 
 files/<ROS_DISTRO>/cache.yaml
 files/<ROS_DISTRO>/cache.diffme
+files/<ROS_DISTRO>/index-v4.yaml
 files/<ROS_DISTRO>/newer-platform-components.list
 files/<ROS_DISTRO>/rosdep-resolve.yaml
 files/<ROS_DISTRO>/superflore-change-summary.txt
+files/<ROS_DISTRO>/rosdep/base.yaml
+files/<ROS_DISTRO>/rosdep/python.yaml
+files/<ROS_DISTRO>/rosdep/ruby.yaml
 ```
 
 ## Files Generated
@@ -186,6 +203,7 @@ files/<ROS_DISTRO>/superflore-change-summary.txt
         - grpc: It is a "catkin-ized" edition of the upstream version that is not used by any other ROS 1 package.
         - nanomsg: It is a "catkin-ized" edition of the upstream version that is not used by any other ROS 1 package.
         - octovis: It has dependencies on Qt4 packages; it is not used by any other ROS 1 package.
+        - rosdoc-lite: Generation of ROS package documentation will never be done on the target.
     - **melodic**:
         - catkin_virtualenv: Requires Python 3; it is not used by any other ROS 1 package.
         - flatbuffers: It is a fork of <https://github.com/google/flatbuffers> that's not used by any other ROS 1 package.
@@ -194,6 +212,7 @@ files/<ROS_DISTRO>/superflore-change-summary.txt
           `base.yaml` nor `python.yaml` nor `ruby.yaml`; it is not used by any other ROS 1 package.
         - nanomsg: It is a "catkin-ized" edition of the upstream version that is not used by any other ROS 1 package.
         - octovis: It has dependencies on Qt4 packages; it is not used by any other ROS 1 package.
+        - rosdoc-lite: Generation of ROS package documentation will never be done on the target.
     - **crystal**: (empty)
     - **dashing**: (empty)
     - These Lisp-related packages are also added to the `<PACKAGES-TO-SKIP>` list for ROS 1 distros:
@@ -393,15 +412,18 @@ ROS_SUPERFLORE_GENERATED_RECIPES_FOR_COMPONENTS = " \
     <LIST-OF-COMPONENTS-WITH-GENERATED-RECIPES>
 "
 
+# Platform packages without a OE-RECIPE@OE-LAYER mapping in base.yaml, python.yaml, or ruby.yaml. Until they are added, override
+# the settings in ros-distro.inc .
+ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG1> = "UNRESOLVED-<PLATFORM_PKG1>"
+ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG2> = "UNRESOLVED-<PLATFORM_PKG2>"
+...
+
 # From the release announcement or the last field of the "release-ROS_DISTRO-YYYYMMDD" tag for the release in
 # https://github.com/ros2/ros2/releases. Prior to the first release of a ROS_DISTRO, it is set to "".
 ROS_DISTRO_RELEASE_DATE = "YYYYMMDD"
 
-# Platform packages without a OE-RECIPE@OE-LAYER mapping in base.yaml or python.yaml. Until they are added, override the settings
-# in ros-distro.inc .
-ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG1> = "UNRESOLVED-<PLATFORM_PKG1>"
-ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG2> = "UNRESOLVED-<PLATFORM_PKG2>"
-...
+# The commit of ros/rosdistro/ROS_DISTRO/distribution.yaml from which the recipes were generated.
+ROS_SUPERFLORE_GENERATION_COMMIT = "<ROS-ROSDISTRO-COMMIT>"
 
 ```
 
@@ -416,20 +438,20 @@ ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG2> = "UNRESOLVED-<PLATFORM_PKG2>"
 #
 # Copyright 2019 Open Source Robotics Foundation
 
-# The start time, in UTC, of the last superflore run that resulted in a change to the generated files. The date portion is used as
-# the third version field of ROS_DISTRO_METADATA_VERSION prior to the first release of a ROS_DISTRO.
+# The time, in UTC, associated with the last superflore run that resulted in a change to the generated files. The date portion is
+# used as the third version field of ROS_DISTRO_METADATA_VERSION prior to the first release of a ROS_DISTRO.
 ROS_SUPERFLORE_GENERATION_DATETIME = "<YYYYMMDDHHmmss>"
 ```
 
 ### `files/<ROS_DISTRO>/cache.yaml`
-- This is copy of the `<ROS_DISTRO>-cache.yaml` file used as input to **superflore**. The comment
+- This is the output from **ros-generate-cache**. The comment
 
   ```yaml
-  # <ROS_DISTRO>/cache.yaml <ROS_SUPERFLORE_GENERATION_DATETIME> <ROS_DISTRO_RELEASE_DATE>
+  # <ROS_DISTRO>/cache.yaml <RELEASE-YYYYMMDD> <ROS-ROSDISTRO-COMMIT> <RROS-ROSDISTRO-COMMIT-DATETIME>
   ```
 
-  is added as the first line of the file. `<ROS_SUPERFLORE_GENERATION_DATETIME>` and `<ROS_DISTRO_RELEASE_DATE>` appear so that
-  it's possible to regenerate the recipes.
+  is added as the first line of the file. The values are used by **ros-generate-recipes** to generate the assignments to
+  `ROS_DISTRO_RELEASE_DATE`, `ROS_SUPERFLORE_GENERATION_COMMIT`, and `ROS_SUPERFLORE_GENERATION_DATETIME`.
 
 ### `files/<ROS_DISTRO>/cache.diffme`
 - This is `files/<ROS_DISTRO>/cache.yaml` filtered to make it easier to discover the differences between versions of the file.
@@ -443,6 +465,10 @@ ROS_SUPERFLORE_GENERATION_DATETIME = "<YYYYMMDDHHmmss>"
   ```
 
   The `<version>` XML item is removed to prevent confusion; it's the `version` value from the component that's used for `<PV>`.
+
+### `files/<ROS_DISTRO>/index-v4.yaml`
+- This is a copy of the `ros/rosdistro/index-v4.yaml` used by **ros-generate-cache** when it last generated
+  `files/<ROS_DISTRO>/cache.yaml`.
 
 ### `files/<ROS_DISTRO>/newer-platform-components.list`
 - This is a list of the platform components the version of whose packages might be newer than those provided by Ubuntu **bionic**.
@@ -490,6 +516,10 @@ ROS_SUPERFLORE_GENERATION_DATETIME = "<YYYYMMDDHHmmss>"
   but before `git add`-ing what's under `conf` and the remainder of what's under `files` (including the newly created
   `superflore-change-summary.txt`). It should be used along with `newer-platform-components.list` to determine if there will be
   manual changes needed before the pull request is ready to be reviewed (ie, changed from being a draft).
+
+### `files/<ROS_DISTRO>/rosdep/*.yaml`
+- This directory contains copies of the paltform package mapping files used by **superflore** when the recipes for `<ROS_DISTRO>`
+  were last generated.
 
 ## Manually Created Files under `includes-{ros1,ros2}`
 
@@ -575,7 +605,7 @@ require conf/distro/include/ros-common.inc
 DISTRO_CODENAME = "${ROS_DISTRO}"
 DISTRO_VERSION = "${ROS_DISTRO_METADATA_VERSION}"
 
-MAINTAINER = "Open Source Robotics Foundation, Inc. <info@openrobotics.org>"
+MAINTAINER = "Herb Kuta <herb.kuta@lge.com>"
 ```
 
 ### `conf/ros-distro/ros-distro.conf` (new)
@@ -941,10 +971,11 @@ include ${PN}-${ROS_DISTRO}.inc
   Also, this will make is much simpler to support building packages from a ROS 1 distro for inclusion with a ROS 2 distro.
 - Move Python 3.7 (and others?) into a `meta-ros-backports-warrior` sublayer.
 - Move recipes imported from other layers into `meta-ros-common/recipes-imported-<source-layer>`.
-- Collapse and rename `includes-ros*/*/*.inc` -> `recipes-appends/*/*.bbappends`. This means there is no longer a use for
-  `ROS_COMPONENT_TYPE` => drop it, `ros<N>_component.bbclass`, and the `${ROS_COMPONENT_TYPE}-component` field from
-  `DISTROOVERRIDES`. Because there are now separate layers for each ROS_DISTRO, each `recipes-appends` tree only provide metadat
-  a for a single version of a recipe, which mean that `.inc`-s are no longer needed.
+- Collapse and rename `includes-ros*/*/*.inc` -> `recipes-appends/*/*.bbappends`. (Because there are now separate layers for each
+  ROS_DISTRO, each `recipes-appends` tree only provide metadata for a single version of a recipe, which means that `.inc` files
+  are no longer needed.) This change causes there not to be a use for `ROS_COMPONENT_TYPE` => drop it, `ros<N>_component.bbclass`,
+  and the `${ROS_COMPONENT_TYPE}-component` field from `DISTROOVERRIDES`, and have **superflore** generate `inherit ros_component`
+  instead of `inherit {ROS_COMPONENT_TYPE}_component`.
 - Move the recipes for components found in `files/<ROS_DISTRO>/newer-platform-components.list` to
   `meta-ros-common/recipes-infrastructure`.
 - Install the packages for ROS 2 distros under `/opt/ros/<ROS_DISTRO>` instead of `/usr` and drop `/usr/bin/ros_setup.sh`.
@@ -955,8 +986,8 @@ include ${PN}-${ROS_DISTRO}.inc
   [QA check for this](http://git.openembedded.org/openembedded-core/commit/?h=master-next&id=b57bd55ceba2281a927efd74e8466a0cbf6c8011).
   Also, there are manually created recipes which will need to be changed.
 - Simplify the image names: `core-image-ros-*` -> `ros-image-*` and `*-image-ros-roscore` -> `*-image-ros-core`.
-- Specify "developer" images that contain packages such as **RViz** and **rqt** (and their plugins) that would only be needed
-  during development. Drop their associated `DISTRO_FEATURES` values.
+- Specify "developer" images that contain packages such as **RViz** and **rqt** (and their plugins), and simulation packages, that
+  would only ever be needed during development. Drop their associated `DISTRO_FEATURES` values.
 - Rename the `DISTRO_FEATURES` and `IMAGE_FEATURES` values `ros-*` to `ros-trial-*` as none of them are final.
 
 ## Defer Until ROS_SUPERFLORE_GENERATION_SCHEME 3
@@ -1234,28 +1265,37 @@ include ${PN}-${ROS_DISTRO}.inc
   menu must appear after pressing the **Windows** key and allow the settings for **Network** to be launched.
 
 ### Milestone 7: TurtleBot 3 Waffle Pi (using model B not B+) with webOS OSE (ROS 1 **melodic** and OE-Core **thud**)
+- Split off the generation of `files/<ROS_DISTRO>/cache.yaml` into own script **ros-generate-cache**.
+- Change the name of the branch created during recipe generation from `superflore/<DATETIME> ` to
+  `superflore/<ROS_DISTRO>/<RELEASE-YYYYMMDD>`.
 - Introduce new images `core-image-ros-turtlebot3-core` and `webos-image-ros-turtlebot3-core` that contain the packages required
   for core TurtleBot 3 operation listed
   [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#3-install-dependent-packages-on-turtlebot-pc)
   and [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/appendix_raspi_cam/#installation). Introduce a
   `turtlebot3-remote-roscore` value for `IMAGE_FEATURES` that adds `turtlebot3-bringup` instead of `turtlebot3` to
   `IMAGE_INSTALL`.
-- Introduce new images `core-image-ros-turtlebot3-all` and `webos-image-ros-turtlebot3-all` that contain all the ROS 1
-  packages mentioned in the [TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/) that are part
-  of **melodic** (**pano_ros** and several of the SLAM methods aren't).
+- Introduce new images `core-image-ros-turtlebot3-all` and `webos-image-ros-turtlebot3-all` that contain all the non-simulation
+  related `turtlebot3-` prefixed packages in ROS 1 **melodic** and their prerequisities mentioned in the
+  [TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/).
 - Temporarily add settings for the `ROS_UNRESOLVED_PLATFORM_PKG_*` variables to `conf/ros-distro/include/melodic/ros-distro.inc`
-  until `bitbake core-image-ros-turtlebot3-core` parses successfully. Use the
+  until `bitbake core-image-ros-turtlebot3-all` parses successfully. Use the
   [OpenEmbedded Layer Index](http://layers.openembedded.org/layerindex/branch/thud/recipes/) to see which recipes are provided by
   the **thud** branches of the layers in `open-embedded-core` and `meta-openembedded`. Import recipes that are found in other
   branches or layers. Create recipes for the remainder. Where possible, use the version of the component that appears in
   Ubuntu **bionic-updates**; if not, record the differences in the version differences tables.
-- Add entries to `base.yaml` or `python.yaml` for platform packages for which `ROS_UNRESOLVED_PLATFORM_PKG_*` settings were added
-  to `conf/ros-distro/include/melodic/ros-distro.inc`. Remove the settings, re-run **ros-generate-recipes**, and confirm that
-  `bitbake core-image-ros-turtlebot3-core` parses successfully. Create a PR for the `base.yaml` and `python.yaml` changes.
-- Done when `core-image-ros-turtlebot3-all` (`DISTRO = "ros2"`) and `webos-image-ros-turtlebot3-all` (`DISTRO = "webos"`) build
+- Add entries to `base.yaml`, `python.yaml`, and `ruby.yaml` for the platform packages for which `ROS_UNRESOLVED_PLATFORM_PKG_*`
+  settings were added to `conf/ros-distro/include/melodic/ros-distro.inc`. Remove the settings, re-run **ros-generate-recipes**,
+  and confirm that `bitbake core-image-ros-turtlebot3-all` parses successfully. Create a PR for the `*.yaml` changes.
+- Re-run **ros-generate-recipes** for **melodic**, replacing the existing commits.
+- Now that `[morty-draft]` is gone, drop all of the **morty**-related commits from `[thud-draft]` and drop the second argument to
+  `d.getVar()` when it's `True` (now the default).
+- Introduce a scheme under webOS OSE for per-device configuration using a USB flash drive.
+- **Navigation2** now builds for **crystal** => drop having its inclusion in `-world` being conditional on
+ `ros-behaviortree-cpp-v3` not appearing in `DISTRO_FEATURES` and unconditionally exclude `ros-behaviortree-cpp-v3`.
+- Done when `core-image-ros-turtlebot3-all` (`DISTRO = "ros1"`) and `webos-image-ros-turtlebot3-all` (`DISTRO = "webos"`) build
   successfully for `raspberrypi3` and both the basic ROS 1 actions shown in Milestone 6 and the
   [TurtleBot 3 bringup instructions](http://emanual.robotis.com/docs/en/platform/turtlebot3/bringup/#run-roscore) run successfully
-  on them. (If `[WARN] [1566598470.489845]: Failed to get param: timeout expired` is output, restart and try again.) Additionally,
+  on them. (If `[WARN] [<timestamp>]: Failed to get param: timeout expired` is output, restart and try again.) Additionally,
   when running `webos-image-ros-turtlebot3-all`, the webOS OSE menu must appear after pressing the **Windows** key and allow the
   settings for **Network** to be launched.
 
@@ -1264,29 +1304,29 @@ include ${PN}-${ROS_DISTRO}.inc
 - Update **superflore** to implement ROS_SUPERFLORE_GENERATION_SCHEME 3.
 - Demonstrate the it's possible to add a ROS 1 package to a ROS 2 image and that it functions.
 - Rename the existing `[thud-draft]` branch in `meta-ros` to be `[legacy-v2-draft]` one week after announcing the change.
-- Make layer version 3 public first in a rebaseable branch named `[master-draft]`. Its `files/*.mcf` will fetch from the
-  `[master]` branches,
+- Make layer version 3 public first in a rebaseable branch named `[master-draft]`. Its `files/*.mcf` will fetch from
+  `[master-draft]`.
 - A new rebaseable `[thud-draft]` will track `[master-draft]` until it contains a commit that does not belong in `[thud-draft]`.
-  Its `files/*.mcf` will fetch from the `[thud]` branches,
-- Now that `[morty-draft]` is gone, drop all of the **morty**-related commits from `[thud-draft]`.
+  Once this happens, its `files/*.mcf` will fetch from `[thud-draft].
 
-### Milestone 9: Initial support for OE-Core **warrior**
+### Milestone 9: Initial support for ROS 2 **eloquent**
+- Start after "alpha" release on 2019-09-30 (see
+  [ROS 2 Eloquent Elusor](https://index.ros.org/doc/ros2/Releases/Release-Eloquent-Elusor/) ).
+- Generate recipes for the latest **melodic**, **crystal**, and **dashing** releases and confirm that the images built from them
+  pass the sanity tests.
+
+### Milestone 10: Initial support for OE-Core **warrior**
 - Limit to ROS Core on `qemux86` and `raspberrypi3` for ROS 2 **crystal**, **dashing**, ROS 1 **melodic**.
 - Add `warrior` to `LAYERSERIES_COMPAT_ros-layer`.
 - Drop the `meta-ros-backports-warrior` layer.
 - Update `files/*.mcf` to fetch from the `warrior` branches.
 - Update the version differences tables for the platform packages provided by **warrior**.
 - A new rebaseable `[warrior-draft]` will be created and follow `[master-draft]` until it contains a commit that does not belong
-  in `[warrior-draft]`. Its `files/*.mcf` will fetch from the `[warrior]` branches.
+  in `[warrior-draft]`. Once this happens, its `files/*.mcf` will fetch from `[warrior-draft]`.
 - Done when `ros-image-core` builds `qemux86` and `raspberrypi3` successfully for **crystal**, **dashing**, and **melodic**, and
   the basic ROS actions shown in Milestones 2 and 6 run successfully on them.
-
-### Milestone 10: Initial support for ROS 2 **eloquent**
-- Start after "alpha" release on 2019-09-30 (see
-  [ROS 2 Eloquent Elusor](https://index.ros.org/doc/ros2/Releases/Release-Eloquent-Elusor/).
-- Document what was done on a **How to Support a New ROS Distro** wiki page.
-- Document what was done in Milestone 9 on a **How to Support a New OpenEmbedded Release** wiki page.
-- (TBD)
+- Document what was done in Milestone 9 on a **How to Support a New ROS Distro** wiki page.
+- Document what was done on a **How to Support a New OpenEmbedded Release** wiki page.
 
 ### Milestone 11: ROS 2 with webOS OSE on Beanbird Bot (ROS 2 **dashing** and OE-Core **thud**)
 - (TBD)
@@ -1331,8 +1371,8 @@ include ${PN}-${ROS_DISTRO}.inc
    states "yes". For ROS 2, it's not mentioned [here](https://index.ros.org/doc/ros2/Installation/Linux-Install-Debians/), so that
    implies "no".) **DECISION:** Yes for TurtleBot 3 under ROS 1. Although the **melodic** ROS 1 runtime appears to operate
    correctly without running them, `turtlebot3_bringup turtlebot3_robot.launch` outputs that
-   `the rosdep view is empty: call 'sudo rosdep init' and 'rosdep update'`. Have this be controlled via a `ros1-setup-rosdep`
-   value for `IMAGE_FEATURES` that's added to the TurtleBot 3 images.
+   `the rosdep view is empty: call 'sudo rosdep init' and 'rosdep update'` => create a package with the files that these commands
+   create and include it in the TurtleBot 3 ROS 1 images.
 2. Should there be separate branches in `meta-ros` for each OE-Core release series, or should `[master]` attempt to support them
    all. **DECISION:** Have separate branches in `meta-ros` for each OE-Core release series. This will allow the layer to be able
    to achieve "Yocto Project Compatible" status (as can be inferred from the program's
@@ -1342,7 +1382,7 @@ include ${PN}-${ROS_DISTRO}.inc
    "developer" images defined that contain packages such as **RViz** and **rqt** (and their plugings) that would only be needed
    during development.
 4. Is the specified metadata versioning convention acceptable? -- see [here](#confros-distroros-distroconf-new).
-5. Is the value of `MAINTAINER` correct?
+5. Is the value of `MAINTAINER` correct? **DECISION:** It should be the lead maintainer of `meta-ros`.
 6. OE-Core **thud** has later versions than Ubuntu **bionic-updates** of the following packages depended on directly by
    **melodic**, **crystal**, and **dashing** packages. Must any be downgraded?
 
@@ -1412,7 +1452,7 @@ include ${PN}-${ROS_DISTRO}.inc
    changed to say "MIT"? Or, perhaps, drop the line entirely? **DECISION:** Drop the line.
 9. Should the OE `PR` variable be appended to the same way as `meta-webosose` does? **DECISION:** No. The recipes will not assign
    `PR`.
-10. Are the `package.xml` files needed at runtime?
+10. Are the `package.xml` files needed at runtime? **ANSWER:** Yes, at least for ROS 1.
 11. Should runs of **superflore** be dropped when the only change is to `ROS_SUPERFLORE_GENERATION_DATETIME`? The problem with
     doing this is that looking at the modified date on `http://repo.ros2.org/rosdistro_cache/<ROS_DISTRO>-cache.yaml.gz` (or
    `http://repositories.ros.org/rosdistro_cache/<ROS_DISTRO>-cache.yaml.gz`), it will appear that a run of **superflore** is
@@ -1432,8 +1472,23 @@ include ${PN}-${ROS_DISTRO}.inc
    appear in the "developer" images.
 6. Should `python3-argcomplete` for command completions (see <https://index.ros.org/doc/ros2/Installation/Linux-Install-Debians/>)
    be added to the images? **DECISION:** It will be added to the "developer" images.
+7. Should `ROS_HOME` be set (otherwise ROS 1 writes to `/home/root`)? Should `ROS_LOG_DIR` and `ROS_TEST_RESULTS_DIR` be set to be
+   under `/var/log`? What about ROS 2 logs?
 
 ## Change Log
+
+### Revision 43
+- Update the document for the splitting off of **ros-generate-cache** and the new files it creates.
+- Change the name of the branch created during recipe generation from `superflore/<DATETIME> ` to
+  `superflore/<ROS_DISTRO>/<RELEASE-YYYYMMDD>`.
+- Add `rosdoc-lite` to the skip list for **melodic** (and **kinetic**): generation of ROS package documentation will never be done
+  on the target.
+- Resolve 3 issues and add a new one.
+- Add several items to Milestone 7.
+- Move the item that removes the **morty**-related commits from `[thud-draft]` from Milestone 8 to Milestone 7.
+- Improve the descriptions of various items in various milestones.
+- Swap the order of the **eloquent**- and **warrior**-related milestones.
+- Fix typos.
 
 ### Revision 42
 - Add `<ROS_SUPERFLORE_GENERATION_DATETIME>` and `<ROS_DISTRO_RELEASE_DATE>` to the comment line added to
@@ -1462,7 +1517,7 @@ include ${PN}-${ROS_DISTRO}.inc
 - Update the version differences tables for more of the platform packages used by **melodic**.
 - Move all metadata out of `ros?_component.bbclass`. Everything is either actually dependent on `ROS_BUILD_TYPE` or on the ROS
   distro version.
-- Drop all of the **morty**-related commits from `[thud-draft]` in ~~Milestone 6~~ Milestone 10.
+- Drop all of the **morty**-related commits from `[thud-draft]` in ~~Milestone 6~~ Milestone 7.
 - Change `ros-implicit-workspace` to be a value for `IMAGE_FEATURES` instead of for `DISTRO_FEATURES`.
 - Always start networking before `source`-ing `*setup.sh`.
 - Group ROS_SUPERFLORE_GENERATION_SCHEME 2 items that relate to restructuring the layout of `meta-ros` into a definition for a
