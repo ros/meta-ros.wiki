@@ -1,6 +1,6 @@
 # OpenEmbedded Build Instructions
 
-Revision: 12 Published: 2019-09-18
+Revision: 13 Published: 2019-09-30
 
 These instructions are for building ROS 2 **crystal** and **dashing**, and the "core" portion of ROS 1 **melodic** using
 OpenEmbedded **thud** (Yocto 2.6.x) on Ubuntu **bionic** (18.04). There is also support for building images for the TurtleBot 3
@@ -346,9 +346,16 @@ appears, restart **turtlebot3_bringup** and try again.
   source ros_setup.sh                       # ROS 2
   ```
 
-- When using the `webos-image-ros-*` images, you can arrange for per-device configuration by attaching a USB flash drive
-  containing an executable `rc.local` script under `USBROOT/webos-device-config/v1`. If present, it will be run by the
-  `/etc/rc.local` on the device. An example `rc.local` script can be found under `meta-ros/files/examples/webos-device-config/v1`.
+  Note that when running ROS 1:
+  - You must set the environment variable `ROS_IP` or `ROS_HOSTNAME` before `source`-ing `setup.sh` if the machine will be
+    communicating with remote ROS nodes.
+  - You must set the environment variable `ROS_MASTER_URI` before `source`-ing `setup.sh` if **roscore** will be run on another
+    ROS node.
+- When using the `webos-image-ros-*` images, you can arrange for per-device configuration (such as setting up the ROS workspace
+  and connecting to a WiFi network) by attaching an ext4-formatted USB flash drive containing an executable `rc.local` script
+  under `USBROOT/webos-device-config/v1`. If present, it will be run from there by the **webos-device-config** service upon first
+  boot. The service also copies it to `/var/palm/webos-device-config/rc.local`, where upon subsequent boots, it will be run by
+  `/etc/rc.local`. An example `rc.local` script can be found under `meta-ros/files/examples/webos-device-config/v1`.
 - The *.mcf files do not pin the commit of `meta-ros`; to update it to its current head, issue:
 
   ``` sh
@@ -381,24 +388,35 @@ that exist in ROS1 **melodic** needed to run the examples in the
 -- except those related to simulation and the visualization applications (eg **RViz**, **rqt**), which must continue to be run on
 a remote PC. (Also note that `turtlebot3-follower` does not run due to a missing dependency.)
 
-For example, the SLAM application can be run on the TurtleBot 3 by issuing the usual command, adding the option not to launch
-**RViz**:
+For example, all of the SLAM application can be run on the TurtleBot 3 by issuing the usual commands there, adding the option not
+to launch **RViz**:
 
 ```sh
+# roscore
+
+# roslaunch turtlebot3_bringup turtlebot3_robot.launch
+
 # roslaunch turtlebot3_slam turtlebot3_slam.launch slam_methods:=gmapping open_rviz:=false
 ```
 
 The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `karto` can also be specified.
 
 #### Tips
-- If you add `ros-implicit-workspace` to `IMAGE_FEATURES`, then you won't have to issue `source /opt/ros/ROS_DISTRO/setup.sh`
-  every time you login.
+- If the TurtleBot 3 will not be communicating with remote ROS nodes, add `ros-implicit-workspace` to `IMAGE_FEATURES` so that you
+  won't have to add `source /opt/ros/ROS_DISTRO/setup.sh` to `/home/root/.profile` every time you create a new image.
 - If your TurtleBot 3 has a Raspberry Pi 3 model B instead of a B+, we recommend creating a device configuration USB flash drive
-  so that when the TurtleBot 3 starts up, it's connected to a WiFi network. You can use the example in
-  `meta-ros/files/examples/webos-device-config/v1/rc.local` as a starting point. Remember to change its file mode to be
+  so that when the TurtleBot 3 starts up, its ROS workspace is set up and it's connected to a WiFi network. You can use the
+  example in `meta-ros/files/examples/webos-device-config/v1/rc.local` as a starting point. Remember to change its file mode to be
   executable.
 
 ## Change Log
+
+### Revision 13
+- Push (unforced) to `[thud-draft]` a greatly improved re-implementation of the per-device configuration scheme, including a
+  revamped `meta-ros/files/examples/webos-device-config/v1/rc.local`.
+- Explain when ROS 1 `ROS_*` environment variables must be set before `source`-ing `setup.sh`.
+- Tweak the TurtleBot 3 SLAM example to make it explicit that all the commands are run on the TurtleBot 3.
+- Clarify the TurtleBot 3 tips.
 
 ### Revision 12
 - Push (unforced) to `[thud-draft]` to publish numerous changes, in particular:
