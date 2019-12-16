@@ -1,12 +1,12 @@
 # OpenEmbedded Build Instructions
 
-Revision: 15  Published: 2019-12-11
+Revision: 16  Published: 2019-12-19
 
-These instructions are for building ROS 2 **crystal** and **dashing**, and the "core" portion of ROS 1 **melodic** using
-OE-Core release series **thud** (Yocto 2.6.x) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also support
-for building images for the TurtleBot 3 Waffle Pi under ROS 1 **melodic**. The build machine should be a workstation-class PC with
-a minimum of 8 GB memory and ~100GB of free space, ideally on a separate SSD disk; however, the more processors and memory the
-build machine has, the faster the builds will be.
+These instructions are for building ROS 2 **crystal**, **dashing**, and **eloquent**, and the "core" portion of ROS 1 **melodic**
+using OE-Core release series **thud** (Yocto 2.6.x) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also
+support for building images for the TurtleBot 3 Waffle Pi under ROS 1 **melodic**. The build machine should be a workstation-class
+PC with a minimum of 8 GB memory and ~100GB of free space, ideally on a separate SSD disk; however, the more processors and memory
+the build machine has, the faster the builds will be.
 
 An overview of OpenEmbedded/Yocto can be found in the
 [Yocto Project Overview and Concepts Manual](https://www.yoctoproject.org/docs/2.6.2/overview-manual/overview-manual.html).
@@ -49,6 +49,7 @@ Additional information on `meta-ros` can be found in
     # ros_distro=melodic
     # ros_distro=crystal
     # ros_distro=dashing
+    # ros_distro=eloquent
     #
     # oe_release_series=thud
     #
@@ -385,6 +386,7 @@ appears, restart **turtlebot3_bringup** and try again.
   # ros_distro=melodic
   # ros_distro=crystal
   # ros_distro=dashing
+  # ros_distro=eloquent
   #
   # oe_release_series=thud
   cfg=$distro-$ros_distro-$oe_release_series.mcf
@@ -436,7 +438,7 @@ appears, restart **turtlebot3_bringup** and try again.
   and connecting to a WiFi network) by attaching an ext4-formatted USB flash drive containing an executable `rc.local` script
   under `USBROOT/webos-device-config/v1`. If present, it will be run from there by the **webos-device-config** service upon first
   boot. The service also copies it to `/var/palm/webos-device-config/rc.local`, where upon subsequent boots, it will be run by
-  `/etc/rc.local`. An example `rc.local` script can be found under `meta-ros/files/examples/webos-device-config/v1`.
+  `/etc/rc.local`. An example `rc.local` script can be found under `meta-ros-webos/files/examples/webos-device-config/v1`.
 - WiFi does not work "out-of-the-box" on the `ros-image-*` images.
 - WiFi does not work when running webOS OSE images on the B+ model of the Raspberry Pi 3. The symptom is that
   **Network Configuration** spins forever waiting for the list of SSIDs to appear.
@@ -468,10 +470,18 @@ The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `k
   won't have to add `source /opt/ros/ROS_DISTRO/setup.sh` to `/home/root/.profile` every time you create a new image.
 - If your TurtleBot 3 has a Raspberry Pi 3 model B instead of a B+, we recommend creating a device configuration USB flash drive
   so that when the TurtleBot 3 starts up, its ROS workspace is set up and it's connected to a WiFi network. You can use the
-  example in `meta-ros/files/examples/webos-device-config/v1/rc.local` as a starting point. Remember to change its file mode to be
-  executable.
+  example in `meta-ros-webos/files/examples/webos-device-config/v1/rc.local` as a starting point. Remember to change its file mode
+  to be executable.
 
 ## Change Log
+
+### Revision 16
+- Force push to `[thud-draft]` to publish
+  [Milestone 9](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-9-support-ros-2-eloquent)
+  (support for ROS 2 **eloquent**).
+- Update this document for the addition of support for ROS 2 **eloquent**.
+- Forgot to update the location of `files/examples/webos-device-config/v1/rc.local` in revision 15: it's now under
+  `meta-ros-webos` instead of `meta-ros`.
 
 ### Revision 15
 - Force push to `[thud-draft]` to publish
