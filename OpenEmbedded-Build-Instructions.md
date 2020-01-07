@@ -1,9 +1,9 @@
 # OpenEmbedded Build Instructions
 
-Revision: 16  Published: 2019-12-19
+Revision: 17  Published: 2020-01-07
 
 These instructions are for building ROS 2 **crystal**, **dashing**, and **eloquent**, and the "core" portion of ROS 1 **melodic**
-using OE-Core release series **thud** (Yocto 2.6.x) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also
+using OE-Core release series **thud** (Yocto 2.6) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also
 support for building images for the TurtleBot 3 Waffle Pi under ROS 1 **melodic**. The build machine should be a workstation-class
 PC with a minimum of 8 GB memory and ~100GB of free space, ideally on a separate SSD disk; however, the more processors and memory
 the build machine has, the faster the builds will be.
@@ -150,7 +150,7 @@ an image, it can be found under `TMPDIR/deploy/images/MACHINE`.
 
 ### ROS 1 and ROS 2 Images
 
-These images can be built when one of `ros?-*.mcf` was chosen for the configuration:
+These images can be built when one of `ros[12]-*.mcf` was chosen for the configuration:
 
 #### 1. `ros-image-core`
 
@@ -183,7 +183,7 @@ cd -
 bitbake ros-image-world
 ```
 
-#### 3. `ros-image-turtlebot3-core` (ROS 1 **melodic** on `raspberrypi3` only)
+#### 3. `ros-image-turtlebot3-core` (ROS 1 **melodic** only)
 
 This image contains the packages required for the core TurtleBot 3 operation listed
 [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#3-install-dependent-packages-on-turtlebot-pc)
@@ -203,7 +203,7 @@ To include additional packages in this image, append them to the `IMAGE_INSTALL`
 IMAGE_INSTALL_append_pn-ros-image-turtlebot3-core = " <PKG1> <PKG2> ..."
 ```
 
-#### 4. `ros-image-turtlebot3-all` (ROS 1 **melodic** on `raspberrypi3` only)
+#### 4. `ros-image-turtlebot3-all` (ROS 1 **melodic** only)
 
 By default, this webOS OSE image contains all of the non-simulation related `turtlebot3-` prefixed packages and their
 prerequisities mentioned in the [TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/). (Note
@@ -257,7 +257,7 @@ cd -
 bitbake webos-image-ros-world
 ```
 
-#### 3. `webos-image-ros-turtlebot3-core` (ROS 1 **melodic** on `raspberrypi3` only)
+#### 3. `webos-image-ros-turtlebot3-core` (ROS 1 **melodic** only)
 
 By default, this webOS OSE image contains the packages required for the core TurtleBot 3 operation listed
 [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#3-install-dependent-packages-on-turtlebot-pc)
@@ -278,7 +278,7 @@ To include additional ROS packages in this image, append them to the `IMAGE_INST
 IMAGE_INSTALL_append_pn-webos-image-ros-turtlebot3-core = " <PKG1> <PKG2> ..."
 ```
 
-#### 4. `webos-image-ros-turtlebot3-all` (ROS 1 **melodic** on `raspberrypi3` only)
+#### 4. `webos-image-ros-turtlebot3-all` (ROS 1 **melodic** only)
 
 By default, this webOS OSE image contains all of the non-simulation related `turtlebot3-` prefixed packages and their
 prerequisities mentioned in the [TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/).
@@ -300,13 +300,14 @@ IMAGE_INSTALL_append_pn-webos-image-ros-turtlebot3-all = " <PKG1> <PKG2> ..."
 
 ## Image Sanity Testing
 
-For now, only the barest minimum sanity testing is done on these images:
+For now, only the barest minimum sanity testing is done on theimages.
 
 ### ROS 1 Sanity Test
 
 ```text
 # ping lge.com
 # source /opt/ros/melodic/setup.sh    # Skip if built with "ros-implicit-workspace" in IMAGE_FEATURES.
+# echo $LD_LIBRARY_PATH               # If set, all the paths must exist.
 # roscore &
 ...
 started core service [/rosout]
@@ -336,6 +337,7 @@ Note that without a network connection, there's no output from `ros2 topic echo 
 ``` text
 # ping lge.com
 # source ros_setup.sh                 # Skip if built with "ros-implicit-workspace" in IMAGE_FEATURES.
+# echo $LD_LIBRARY_PATH               # If set, all the paths must exist.
 # ros2 topic list
 /parameter_events
 /rosout
@@ -359,7 +361,7 @@ data: Hello world
 
 The webOS OSE menu must appear after pressing the **Windows** key and allow the settings for **Network** to be launched.
 
-### TurtleBot 3 Sanity Test
+### TurtleBot 3 Sanity Test (`raspberrypi3` only)
 
 Follow the [TurtleBot 3 Bringup Instructions](http://emanual.robotis.com/docs/en/platform/turtlebot3/bringup/#run-roscore), except
 **roscore** is run on the TurtleBot 3 and in the background. If the message:
@@ -463,7 +465,7 @@ to launch **RViz**:
 # roslaunch turtlebot3_slam turtlebot3_slam.launch slam_methods:=gmapping open_rviz:=false
 ```
 
-The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `karto` can also be specified.
+The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `karto`, can also be specified.
 
 #### Tips
 - If the TurtleBot 3 will not be communicating with remote ROS nodes, add `ros-implicit-workspace` to `IMAGE_FEATURES` so that you
@@ -474,6 +476,19 @@ The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `k
   to be executable.
 
 ## Change Log
+
+### Revision 17
+- Force push to `[thud-draft]` to publish
+  [Milestone 10](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-10-support-latest-releases-of-melodic-crystal-dashing-and-eloquent).
+  This milestone adds support for building the December 2019 releases of **melodic**, **crystal**, **dashing**, and **eloquent**),
+  as well as:
+    - adding support for `qemux86` to **melodic**;
+    - moving the recipes for the components found in `files/ROS_DISTRO/generated/newer-platform-components.list` to
+      `meta-ros-common/recipes-infrastructure`;
+    - slightly altering the scheme for forming the OpenEmbedded version portion of `DISTRO_VERSION`.
+- Add a step to the ROS sanity tests to check that `LD_LIBARAY_PATH` is correct.
+- Drop the _on `raspberrypi3` only_ qualification from the `*turtlebot3*` images. They can now be built for `qemux86`.
+- Fix typos.
 
 ### Revision 16
 - Force push to `[thud-draft]` to publish
