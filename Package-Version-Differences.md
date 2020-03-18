@@ -1,9 +1,9 @@
 # Package Version Differences
 
-Revision: 2  Published: 2020-02-09
+Revision: 3  Published: 2020-05-11
 
 OpenEmbedded **thud**, , **warrior**, **zeus**, **dunfell** have later versions of the following platform packages depended on
-directly by ones from ROS **melodic**, **crystal**, **dashing**, and **eloquent** than those provided by their baseline platform
+directly by ones from ROS **melodic**, **dashing**, and **eloquent** than those provided by their baseline platform
 (Ubuntu **bionic-updates**):
 
 | Package | Ubuntu **bionic-updates** | OpenEmbedded **thud** / webOS OSE | OpenEmbedded **warrior** | OpenEmbedded **zeus** | OpenEmbedded **dunfell** |
@@ -16,7 +16,7 @@ directly by ones from ROS **melodic**, **crystal**, **dashing**, and **eloquent*
 | elfutils | 0.170 | 0.175 | 0.176 | 0.177 | 0.178 |
 | freeglut | 2.8.1 | 3.0.0 | 3.0.0 | 3.0.0 | 3.0.0 |
 | freetype | 2.8.1 | 2.9.1 | 2.9.1 | 2.10.1 | 2.10.1 |
-| gcc/g++ | 7.4.0 | 8.2.0 | 8.3.0 | 9.2.0 | 9.2.0 |
+| gcc/g++ | 7.4.0 | 8.2.0 | 8.3.0 | 9.2.0 | 9.3.0 |
 | git | 2.17.1 | 2.18.1 | 2.20.1 | 2.23.1 | 2.24.1 |
 | gnupg | 2.2.4 | 2.2.12 | 2.2.13 | 2.2.17 | 2.2.17 |
 | gpgme | 1.10.0 | 1.11.1 | 1.12.0 | 1.13.1 | 1.13.1 |
@@ -31,6 +31,7 @@ directly by ones from ROS **melodic**, **crystal**, **dashing**, and **eloquent*
 | libxml2 | 2.9.4 | 2.9.8 | 2.9.8 | 2.9.9 | 2.9.10 |
 | linux-yocto | 4.15.0 | 4.18.33 | 5.0.19 | 5.2.28 | 5.2.28 |
 | lz4 | r131 | 1.8.2 | 1.8.3 | 1.9.2 | 1.9.2 |
+| opencv | 3.2.0 | 3.4.3 | 3.4.5 | 4.1.0 | 4.1.0 |
 | openssl | 1.1.1 | 1.1.1b | 1.1.1b | 1.1.1d | 1.1.1d |
 | pkg-config | 0.29.1 | 0.29.2 | 0.29.2 | 0.29.2 | 0.29.2 |
 | poco | 1.8.0 | 1.9.0 | 1.9.0 | 1.9.0 | 1.9.4 |
@@ -38,7 +39,7 @@ directly by ones from ROS **melodic**, **crystal**, **dashing**, and **eloquent*
 | python-lxml | 4.2.1 | 4.2.4 | 4.3.3 | 4.4.1 | 4.4.2 |
 | python-numpy | 1.13.3 | 1.14.5 | 1.14.5 | 1.16.3 | 1.16.3 |
 | python-sip | 4.19.7 | 4.19.13 | 4.19.16 | 4.19.16 | 4.19.19 (meta-ros) |
-| python3 | 3.6.7 | 3.7.5 (meta-ros) | 3.7.5 | 3.7.6 | 3.8.1 |
+| python3 | 3.6.7 | 3.7.5 (meta-ros) | 3.7.5 | 3.7.6 | 3.8.2 |
 | python3-lxml | 4.2.1 | 4.2.4 | 4.3.3 | 4.4.1 | 4.4.2 |
 | python3-numpy | 1.13.3 | 1.14.5 | 1.14.5 | 1.17.0 | 1.17.4 |
 | python3-psutil | 5.4.2 | 5.4.6 | 5.6.1 | 5.6.3 | 5.6.7 |
@@ -48,14 +49,14 @@ directly by ones from ROS **melodic**, **crystal**, **dashing**, and **eloquent*
 | python3-pytest | 3.3.2 | 3.4.2 | 3.4.2 | 5.1.3 | 5.3.2 |
 | python3-pyyaml | 3.12 | 3.13 | 3.13 | 5.1.2 | 5.3 |
 | python3-setuptools | 39.0.1 | 40.0.0 | 40.8.0 | 41.2.0 | 42.0.2 |
-| qtbase | 5.9.5 | 5.11.3 / 5.12.5 | 5.12.5 | 5.13.2 | 5.14.0 |
+| qtbase | 5.9.5 | 5.11.3 / 5.12.5 | 5.12.5 | 5.13.2 | 5.14.1 |
 | sqlite3 | 3.22.0 | 3.23.1 | 3.27.2 | 3.29.0 | 3.30.1 |
 | systemd | 237 | 239 | 241 | 243.2 | 243.2 |
 | udev | 237 | (eudev) 3.2.7 [if not using systemd] | 3.2.7 | 3.2.8 | 3.2.9 |
-| yaml-cpp [**melodic** only] | 0.5.2 | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) (meta-ros) | 0.6.2 (meta-ros) |
+| yaml-cpp [**melodic** only] | 0.5.2 | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) |
 
 OpenEmbedded **thud**, **warrior**, **zeus**, **dunfell**, webOS OSE (**thud** based), and Ubuntu **bionic-updates** all have
-different versions of the following packages depended on directly by ROS **melodic**, **crystal**, **dashing**, and **eloquent**:
+different versions of the following packages depended on directly by ROS **melodic**, **dashing**, and **eloquent**:
 
 | Package | Ubuntu **bionic-updates** | OpenEmbedded **thud** | webOS OSE (**thud** based) | OpenEmbedded **warrior** | OpenEmbedded **zeus** | OpenEmbedded **dunfell** |
 | ------- | ------------------------- | --------------------- | -------------------------- | ------------------------ | --------------------- | ------------------------ |
@@ -63,10 +64,14 @@ different versions of the following packages depended on directly by ROS **melod
 | linux-raspberrypi | 4.15.0 | 4.14.112 | 4.19.66 | 4.19.71 | 4.19.75 | 4.19.93 |
 | mesa | 19.0.8 | 18.1.9 | 19.1.1 | 19.0.8 | 19.1.6 | 19.3.1 |
 
-Note that OpenEmbedded **dunfell** has not yet been released. The versions shown above are those as of Milestone 11, but its final
-versions are likely to be higher.
 
 ## Change Log
+
+### Revision 3
+- Update with final versions for **dunfell**.
+- Add entry for **opencv**.
+- Remove mentions of **crystal**.
+- Fix typo.
 
 ### Revision 2
 - Add columns for OpenEmbedded **warrior**, **zeus**, and **dunfell**.
