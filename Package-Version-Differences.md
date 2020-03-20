@@ -1,6 +1,6 @@
 # Package Version Differences
 
-Revision: 3  Published: 2020-05-11
+Revision: 4  Published: 2020-09-07
 
 OpenEmbedded **thud**, , **warrior**, **zeus**, **dunfell** have later versions of the following platform packages depended on
 directly by ones from ROS **melodic**, **dashing**, and **eloquent** than those provided by their baseline platform
@@ -31,7 +31,7 @@ directly by ones from ROS **melodic**, **dashing**, and **eloquent** than those 
 | libxml2 | 2.9.4 | 2.9.8 | 2.9.8 | 2.9.9 | 2.9.10 |
 | linux-yocto | 4.15.0 | 4.18.33 | 5.0.19 | 5.2.28 | 5.2.28 |
 | lz4 | r131 | 1.8.2 | 1.8.3 | 1.9.2 | 1.9.2 |
-| opencv | 3.2.0 | 3.4.3 | 3.4.5 | 4.1.0 | 4.1.0 |
+| opencv | 3.2.0 | 3.4.3 | 3.4.5 | 4.1.0 (melodic 3.4.5) | 4.1.0 (melodic 3.4.5) |
 | openssl | 1.1.1 | 1.1.1b | 1.1.1b | 1.1.1d | 1.1.1d |
 | pkg-config | 0.29.1 | 0.29.2 | 0.29.2 | 0.29.2 | 0.29.2 |
 | poco | 1.8.0 | 1.9.0 | 1.9.0 | 1.9.0 | 1.9.4 |
@@ -49,7 +49,7 @@ directly by ones from ROS **melodic**, **dashing**, and **eloquent** than those 
 | python3-pytest | 3.3.2 | 3.4.2 | 3.4.2 | 5.1.3 | 5.3.2 |
 | python3-pyyaml | 3.12 | 3.13 | 3.13 | 5.1.2 | 5.3 |
 | python3-setuptools | 39.0.1 | 40.0.0 | 40.8.0 | 41.2.0 | 42.0.2 |
-| qtbase | 5.9.5 | 5.11.3 / 5.12.5 | 5.12.5 | 5.13.2 | 5.14.1 |
+| qtbase | 5.9.5 | 5.11.3 / 5.12.6 | 5.12.5 | 5.13.2 | 5.14.1 |
 | sqlite3 | 3.22.0 | 3.23.1 | 3.27.2 | 3.29.0 | 3.30.1 |
 | systemd | 237 | 239 | 241 | 243.2 | 243.2 |
 | udev | 237 | (eudev) 3.2.7 [if not using systemd] | 3.2.7 | 3.2.8 | 3.2.9 |
@@ -61,15 +61,21 @@ different versions of the following packages depended on directly by ROS **melod
 | Package | Ubuntu **bionic-updates** | OpenEmbedded **thud** | webOS OSE (**thud** based) | OpenEmbedded **warrior** | OpenEmbedded **zeus** | OpenEmbedded **dunfell** |
 | ------- | ------------------------- | --------------------- | -------------------------- | ------------------------ | --------------------- | ------------------------ |
 | ffmpeg | 3.4.6 | 4.0.2 | 2.3.6 | 4.1.1 | 4.2.1 | 4.2.2 |
-| linux-raspberrypi | 4.15.0 | 4.14.112 | 4.19.66 | 4.19.71 | 4.19.75 | 4.19.93 |
+| linux-raspberrypi | 4.15.0 | 4.14.112 | 4.19.88 | 4.19.71 | 4.19.75 | 4.19.93 |
 | mesa | 19.0.8 | 18.1.9 | 19.1.1 | 19.0.8 | 19.1.6 | 19.3.1 |
 
 
 ## Change Log
 
+### Revision 4
+- Show differences at Milestone 13
+  - Indicate that **melodic** has a different version of `opencv` for **zeus** and **dunfell** from those of the other ROS
+    distros.
+  - Update for webOS OSE v2.5.0 .
+
 ### Revision 3
 - Update with final versions for **dunfell**.
-- Add entry for **opencv**.
+- Add entry for `opencv`.
 - Remove mentions of **crystal**.
 - Fix typo.
 
