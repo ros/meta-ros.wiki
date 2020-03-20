@@ -1,21 +1,30 @@
 # Policies
 
-Revision: 1  Published: 2020-02-06
+Revision: 2  Published: 2020-03-23
 
 ## OpenEmbedded Release Series Support
 
 In order to keep the number of combinations of `DISTRO`-s, ROS distros, and OpenEmbedded release series for which we do builds to
 a reasonable value, our support policy for OpenEmbedded release series is as follows:
-1. When a new ROS distro is first released, `ros[12]-<ROS-DISTRO>-*.mcf` are created for the (typically two) OpenEmbedded release
-   series that have a Support Level of **Stable** as shown on [Yocto Releases](https://wiki.yoctoproject.org/wiki/Releases).
-2. When an OpenEmbedded release series moves to the **Community** Support Level, `ros[12]-*-<OE-RELEASE-SERIES>.mcf` are dropped,
-   except for those for ROS distro-s which are LTS, eg, Dashing, Melodic.
-3. The OpenEmbedded release series used by the build of webOS OSE currently being used is always supported, even if it no longer
-   has a Support Level of **Stable**, ie, `{webos,ros[12]}-*-<WEBOS-OE-RELEASE-SERIES>.mcf` always exist. When webOS OSE moves to
-    a new OpenEmbedded release series, if its previous OpenEmbedded release series does not have a Support Level of **Stable**,
-    `{webos,ros[12]}-*-<WEBOS-OE-RELEASE-SERIES>.mcf` are dropped.
-4. When a ROS distro reaches its EOL, `{webos,ros[12]}-<ROS-DISTRO>-*.mcf` and its `meta-ros[12]-<ROS-DISTRO>` sublayer are
-   dropped.
+1. When a new ROS distro is first released, `build/files/ros[12]-<ROS-DISTRO>-*.mcf` are created for the (typically two)
+   OpenEmbedded release series that have a Support Level of **Stable** as shown on
+   [Yocto Releases](https://wiki.yoctoproject.org/wiki/Releases).
+2. When an OpenEmbedded release series moves from the **Dev** to the **Stable** Support Level, a new release series moves to
+   **Dev** and `build/files/ros[12]-*-<NEW-DEV-OE-RELEASE-SERIES>.mcf` are created for all ROS distro-s that are current.
+3. When an OpenEmbedded release series moves to the **Community** Support Level, `build/files/ros[12]-*-<OE-RELEASE-SERIES>.mcf`
+   are moved to `build/files-unsupported` and builds are no longer done using them, except those for ROS distro-s which are LTS,
+   eg, **dashing** or **melodic**, where this is done when the OpenEmbedded release series moves to the **EOL** Support Level.
+4. The OpenEmbedded release series used by the build of webOS OSE currently being used is always supported, even if it no longer
+   has a Support Level of **Stable**, ie, `build/files/{webos,ros[12]}-*-<WEBOS-OE-RELEASE-SERIES>.mcf` always exist. When webOS
+   OSE moves to a new OpenEmbedded release series, if its previous OpenEmbedded release series does not have a Support Level of
+   **Stable**, `build/files/{webos,ros[12]}-*-<WEBOS-OE-RELEASE-SERIES>.mcf` are moved to `build/files-unsupported` and builds are
+   no longer done using them, except those for ROS distro-s which are LTS, eg, **dashing** or **melodic**, where this is done when
+   the OpenEmbedded release series moves to the **EOL** Support Level.
+5. When a ROS distro reaches its EOL, its `meta-ros[12]-<ROS-DISTRO>` sublayer is dropped, its
+   `build/files/{webos,ros[12]}-<ROS-DISTRO>-*.mcf`are moved to `build/files-unsupported`, and builds are no longer done using
+   them.
+6. There will always be at least one `build/files/{webos,ros[12]}-<ROS-DISTRO>-<OE-RELEASE-SERIES>.mcf` for every non-EOL ROS
+   distro. However, the value(s) of `<OE-RELEASE-SERIES>` will change during the lifetime of a ROS distro.
 
 ## MACHINE Support
 
@@ -35,8 +44,34 @@ anything that knowing prevents others from building for the other variants.
 We are keeping `ros1` builds 32-bit because its package that supports the Raspberry Pi camera (`raspicam-node`) can not be built
 for 64-bit.
 
+## Baseline Platform and Selection of Platform Package Versions
+
+The term _baseline platform_ is defined to be the value of `distribution_file.release_platforms` from `<ROS_DISTRO>-cache.yaml`
+chosen as the platform release to which the OpenEmbedded metadata for a ROS distro is targeted. Our policy is to chose the
+Ubuntu release when there is more than one specified.
+
+The packages provided by the baseline platform are known as _platform packages_. As of Milestone 12, our policy for selecting
+which version of a platform package to provide changed from trying to match that provided by the baseline platform to using the
+default version provided by the OpenEmbedded release series being used. We will attempt to create patches for ROS packages to
+allow them to build with the versions provided, but when this isn't possible, eg, a ROS 2 **foxy** package requiring a version of
+a platform package that is not supplied by **thud**, their recipes will be blacklisted.
+
+Note that webOS OSE sets `PREFERRED_VERSION_*` for various platform packages to the versions it requires.
+
 ## Change Log
 
-### Revision 1
+### Revision 2
+- Add items to the **OpenEmbedded Release Series Support** section:
+   - for the policy when new OpenEmbedded release series are released;
+   - to clarify that every non-EOL ROS distro will always be supported by least one stable OpenEmbedded release series.
+- Clarify for which OpenEmbedded release series `*.mcf` files are created when a release series moves from the **Dev** to the
+  **Stable** Support Level.
+- Instead of dropping `*.mcf` files for unsupported cases, move them to a new `build/files-unsupported` directory and state that
+  builds are no longer done for them.
+- Clarify the policy when an OpenEmbedded release series moves to the **EOL** Support Level.
+- Prefix all of the `*.mcf` with `build/files/` so that there's no confusion with the existing ones under `build/files-contrib`
+  and the new `build/files-unsupported`.
+- Add a **Baseline Platform and Selection of Platform Package Versions** section.
 
+### Revision 1
 - Initial publication.
