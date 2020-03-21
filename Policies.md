@@ -1,6 +1,6 @@
 # Policies
 
-Revision: 2  Published: 2020-03-23
+Revision: 3  Published: 2020-06-10
 
 ## OpenEmbedded Release Series Support
 
@@ -58,7 +58,13 @@ a platform package that is not supplied by **thud**, their recipes will be black
 
 Note that webOS OSE sets `PREFERRED_VERSION_*` for various platform packages to the versions it requires.
 
+When importing a recipe from another OpenEmbedded layer or creating a new recipe, the latest version available at the time of
+import or creation used, unless the ROS package(s) that are dependent on it require a different one in order to build.
+
 ## Change Log
+
+### Revision 3
+- Update **Baseline Platform and Selection of Platform Package Versions** section with the policy for imported and new recipes.
 
 ### Revision 2
 - Add items to the **OpenEmbedded Release Series Support** section:
