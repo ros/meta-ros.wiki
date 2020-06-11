@@ -1,9 +1,9 @@
 # OpenEmbedded Build Instructions
 
-Revision: 19  Published: 2020-09-07
+Revision: 20  Published: 2020-09-07
 
-These instructions are for building ROS 2 **dashing** and **eloquent**, and ROS 1 **melodic** using OpenEmbedded release series
-**thud** (Yocto 2.6), **warrior** (Yocto 2.7), **zeus** (Yocto 3.0), **dunfell** (Yocto 3.1), or the yet to be released
+These instructions are for building ROS 2 **dashing**, **eloquent**, and **foxy** and ROS 1 **melodic** using OpenEmbedded release
+series **thud** (Yocto 2.6), **warrior** (Yocto 2.7), **zeus** (Yocto 3.0), **dunfell** (Yocto 3.1), or the yet to be released
 **gatesgarth** (Yocto 3.2) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also support for building images
 for the TurtleBot 3 Waffle Pi under ROS 1 **melodic**. The build machine should be a workstation-class PC with a minimum of 8 GB
 memory and ~100GB of free space, ideally on a separate SSD disk; however, the more processors and memory the build machine has,
@@ -50,6 +50,7 @@ Additional information on `meta-ros` can be found in
     # ros_distro=melodic
     # ros_distro=dashing
     # ros_distro=eloquent
+    # ros_distro=foxy
     #
     # oe_release_series=thud
     # oe_release_series=warrior
@@ -413,6 +414,7 @@ appears, restart **turtlebot3_bringup** and try again.
   # ros_distro=melodic
   # ros_distro=dashing
   # ros_distro=eloquent
+  # ros_distro=foxy
   #
   # oe_release_series=thud
   # oe_release_series=warrior
@@ -496,6 +498,13 @@ The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `k
   to be executable.
 
 ## Change Log
+
+### Revision 20
+- Push branches `[thud]`, `[warrior]`, `[zeus]`, `[dunfell]`, `[master]`, and `[build]` to publish
+  [Milestone 13](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-13). This milestone adds
+  support for building the **foxy** 2020-06-25 release with all of the OpenEmbedded release series and webOS OSE. It also adds
+  support for building all of the ROS distros (including **foxy**) with OpenEmbedded **gatesgarth** (the next release series,
+  currently in active development).
 
 ### Revision 19
 - Push finalized, non-rebaseable branches `[thud]`, `[warrior]`, `[zeus]`, `[dunfell]`, `[master]`, and `[build]` to complete
