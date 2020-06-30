@@ -1,14 +1,16 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 47  Published: 2020-06-10
+Revision: 48  Published: 2020-09-07
 
 ## General
 
 - It appears that the ros-infrastructure convention is to have the data for all of the releases (ROS calls them "distros")
-  available in `[master]` instead of having separate branches for each release/distro. `meta-ros` follows this convention;
-  however, it also follows the OpenEmbedded (OE) convention of layers having different branches for different OpenEmbedded release
-  series with linear history (no merges), having `[master]` be for the release series currently under development, and not having
-  release version tags.
+  available in `[master]` instead of having separate branches for each release/distro. `meta-ros` follows this convention.
+  However, it also follows the OpenEmbedded (OE) convention of layers having different branches for different OpenEmbedded release
+  series with linear history (no merges), having `[master]` be for the release series currently under development, and having
+  `-next` suffixed rebaseable branches containing commits that are pending being merged into their corresponding unsuffixed
+  branches. It deviates from the convention for OpenEmbedded layers by having annotated tags along the OpenEmbedded release series
+  branches of the form: `<BRANCH>/milestones/<N>`.
 - The design allows the generation of recipes for ROS 1 distros as well as ROS 2 distros.
 - The layer defines OE `DISTRO`-s having the same names as the _distribution type_ from
   [REP 153](http://www.ros.org/reps/rep-0153.html) ie, `ros1` or `ros2`. Use of these OE `DISTRO`-s will be optional so that the
@@ -806,7 +808,7 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
   running `webos-image-ros-world`, the webOS OSE menu must appear after pressing the **Windows** key and allow the settings for
   **Network** to be launched. Note that webOS OSE automatically starts networking; issuing `/etc/init.d/networking start` is
   unnecessary.
-- **COMPLETED**
+- **COMPLETED 2019-04-17**
 
 ### Milestone 6:
 ### ROS Core with webOS OSE on `qemux86` and `raspberrypi3` (ROS 1 **melodic** and OpenEmbedded **thud**)
@@ -877,7 +879,7 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 
   (from http://wiki.ros.org/ROS/Tutorials/UnderstandingNodes). Additionally, when running `webos-image-ros-roscore`, the webOS OSE
   menu must appear after pressing the **Windows** key and allow the settings for **Network** to be launched.
-- **COMPLETED**
+- **COMPLETED 2019-06-27**
 
 ### Milestone 7:
 ### TurtleBot 3 Waffle Pi (using model B not B+) with webOS OSE (ROS 1 **melodic** and OpenEmbedded **thud**)
@@ -913,10 +915,10 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
   on them. (If `[WARN] [<timestamp>]: Failed to get param: timeout expired` is output, restart and try again.) Additionally,
   when running `webos-image-ros-turtlebot3-all`, the webOS OSE menu must appear after pressing the **Windows** key and allow the
   settings for **Network** to be launched.
-- **COMPLETED**
+- **COMPLETED 2019-09-18**
 
 ### Milestone 8:
-### Implement layer version 3
+### Implement layer version 3 phase 1
 - Implement the items under **Phase 1** in the **Layer Version 3** section.
 - Update this document with the file layout and content changes for layer version 3.
 - Update <https://github.com/ros/meta-ros/wiki/OpenEmbedded-Build-Instructions> with the new image names.
@@ -952,7 +954,7 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - **COMPLETED 2019-12-19**
 
 ### Milestone 10:
-### Support Decmeber 2019 releases of **melodic**, **crystal**, **dashing**, and **eloquent**
+### Support December 2019 releases of **melodic**, **crystal**, **dashing**, and **eloquent**
 - Generate recipes for the latest **melodic** release (2019-12-10) and update its `.bbappend`-s so that it builds. Add support for
   `qemux86`.
 - Generate recipes for the latest **crystal** release (2019-12-12) and update its `.bbappend`-s so that it builds.
@@ -972,7 +974,7 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - **COMPLETED 2020-01-07**
 
 ### Milestone 11:
-### Support newer OpenEmbedded release series and webOS OSE 2.2.0
+### Support newer OpenEmbedded release series and webOS OSE v2.2.0
 - Update to webOS OSE v2.2.0, build 143. Add configuration for its **swupdate** feature to
   `meta-ros-webos/files/examples/webos-device-config/v1/rc.local`.
 - Add support for **warrior**, **zeus**, and the currently under development **dunfell** OpenEmbedded release series for
@@ -996,16 +998,19 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
       in Milestone 13 [now Milestone 12].
     - Drop `build/files-contrib/*-crystal-*.mcf` as last commit pushed to `[build-draft]`.
 - Done when:
-    - `ros-image-{core,world}` (`DISTRO = "ros2"`) and `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for
-      their supported `MACHINES`-s for **dashing**, and **eloquent** with each of **thud**, **warrior**, **zeus**, and
-      **dunfell**;
-    - `ros-image-{core,turtlebot3-all}` (`DISTRO = "ros1"`) and `webos-image-ros-{core,turtlebot3-all}` (`DISTRO = "webos"`) build
-      successfully for their supported `MACHINES`-s for **melodic** with each of **thud**, **warrior**, **zeus**, and **dunfell**;
+    - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **dashing**, and
+      **eloquent** with each of **thud**, **warrior**, **zeus**, and **dunfell**;
+    - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **dashing**, and
+      **eloquent** with **thud**;
+    - `ros-image-{core,turtlebot3-all}` (`DISTRO = "ros1"`) build successfully for their supported `MACHINES`-s for **melodic**
+      with each of **thud**, **warrior**, **zeus**, and **dunfell**;
+    - `webos-image-ros-{core,turtlebot3-all}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for
+      **melodic** with **thud**;
     - The images pass the sanity tests.
 - **COMPLETED 2020-02-07**
 
 ### Milestone 12:
-### Support OpenEmbedded **dunfell**, webOS OSE 2.5.0, and Q1 2020 releases of **melodic**, **dashing**, and **eloquent**
+### Support OpenEmbedded **dunfell**, webOS OSE v2.5.0, and Q1 2020 releases of **melodic**, **dashing**, and **eloquent**
 - OpenEmbedded **dunfell** has been released. Finalize support for building all current ROS distros with it. `[master-draft]` now
   targets the next OpenEmbedded release under active development: **gatesgarth**.
 - Update to webOS OSE v2.5.0, build 197.
@@ -1023,7 +1028,7 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - Use conditional `PNBLACKLIST`-s based on the values in `ROS_WORLD_SKIP_GROUPS` to exclude recipes for packages that do not build
   from `bitbake world`.
 - Split off a number of items under **Phase 2** in the **Layer Version 3** section into a new **Phase 3** to be implemented in
-  Milestone 14. Implement those that remain in **Phase 2**.
+  Milestone 14 [now Milestone 15]. Implement those that remain in **Phase 2**.
 - Change the policy for selecting versions of platform packages provided by OpenEmbedded: instead of attempting to match the
   versions provided by `ROS_DISTRO_BASELINE_PLATFORM` (`ubuntu-bionic`), use the default version provided by the OpenEmbedded
   release series being used and drop the `meta-ros-common/conf/ros-distro/include/ubuntu-bionic` subdirectory. Note that
@@ -1033,13 +1038,14 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
   wiki page for this change.
 - Introduce a `ROS_OE_RELEASE_SERIES` setting in `meta-ros-common/conf/ros-distro/ros-distro.conf` and modify the
   `conf/layer.conf`-s to use it to set `LAYERSERIES_COMPAT_<LAYER>`. Also modify the example `conf/local.conf` to use it instead
-  of `MCF_OE_RELEASE_SERIES` but don't drop setting `MCF_OE_RELEASE_SERIES` in `build/files/*.mcf` until Milestone 14.
+  of `MCF_OE_RELEASE_SERIES` but don't drop setting `MCF_OE_RELEASE_SERIES` in `build/files/*.mcf` until Milestone 14 [now
+  Milestone 15].
 - Stop considering the branches to be rebaseable:
     - Finalize the commit messages:
       - Examine those with `DRAFT`, `SQUASH`, `WIP`, and `TEMP` summary line prefixes.
       - Add missing `{<ROS_DISTRO>}` summary line prefixes.
       - Remove `[<NAME>]` and `((pr/*))` summary lines prefixes.
-      - Shorten long summary lines where possible.
+      - Shorten summary lines whose `length(git log --oneline) > 130`.
       - Fix up those containing `XXX`.
       - etc.
     - Replace the commits that change `LAYERSERIES_COMPAT_<LAYER>` with ones that change `ROS_OE_RELEASE_SERIES`.
@@ -1054,30 +1060,82 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - Done when:
     - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **dashing**, and **eloquent** with each
        of **thud**, **warrior**, **zeus**, and **dunfell**;
-    - `ros-image-{core,world}` (`DISTRO = "ros2"`) and `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for
-      their supported `MACHINES`-s for **dashing**, and **eloquent** with each of **thud**, **warrior**, **zeus**, and
-      **dunfell**;
-    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) and `webos-image-ros-{core,turtlebot3-all,world}`
-      (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **melodic**  with each of **thud**,
-      **warrior**, **zeus**, and **dunfell**;
+    - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **dashing**, and
+      **eloquent** with each of **thud**, **warrior**, **zeus**, and **dunfell**;
+    - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **dashing**, and
+      **eloquent** with **thud**;
+    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for their supported `MACHINES`-s for **melodic**
+      with each of **thud**, **warrior**, **zeus**, and **dunfell**;
+    - `webos-image-ros-{core,turtlebot3-all,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for
+      **melodic** with **thud**;
     - The images pass the sanity tests.
+- **COMPLETED 2020-07-01**
 
 ### Milestone 13:
-### Support ROS 2 **foxy** with OpenEmbedded **dunfell**
-- Use the initial release from 2020-06-05 (see[ROS 2 Foxy Fitzroy](https://discourse.ros.org/t/ros-foxy-fitzroy-released/14495) and
-  only build `DISTRO = "ros2"` with OpenEmbedded **dunfell**.
+### Support ROS 2 **foxy** and OpenEmbedded **gatesgarth**
+- Add support for **foxy** using the initial release from 2020-06-05 (see
+  [ROS 2 Foxy Fitzroy](https://discourse.ros.org/t/ros-foxy-fitzroy-released/14495) only building `DISTRO = "ros2"` with
+  OpenEmbedded **dunfell** and **gatesgarth**.
+- Generate recipes for the second June **foxy** release (2020-06-25) and update its `.bbappend`-s so that it builds.
+- Subsequently, add support for **foxy** with the remaining OpenEmbedded release series and `DISTRO = "webos"`. Tag the `[build]`
+  branch with `build/milestones/13-all`.
 - Keep the `-draft` suffixed branches coincident with the unsuffixed ones.
+- Keep the pins to HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
 - Done when:
-    - `bitbake world` builds successfully for the supported `MACHINES`-s for **foxy** with **dunfell**;
-    - `ros-image-{core,world}` build successfully for the supported `MACHINES`-s for **foxy** with **dunfell**;
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **foxy**  with each of **thud**, **warrior**,
+      **zeus**, **dunfell**, and **gatesgarth**;
+    - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **foxy**  with each of
+      **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
+    - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **foxy**  with
+      **thud**;
     - The images pass the sanity tests.
+- **COMPLETED 2020-07-04**
 
 ### Milestone 14:
-### Support Q2 2020 ROS distro releases
-- Generate recipes for the May **melodic** release (2020-05-28) and update its `.bbappend`-s so that it builds.
-- Generate recipes for the May **dashing** release (2020-05-29) and update its `.bbappend`-s so that it builds.
-- Generate recipes for the May **eloquent** release (2020-05-29) and update its `.bbappend`-s so that it builds.
+### Support mid-year 2020 ROS distro releases (including ROS 2 **rolling**) with **dunfell** and **gatesgarth**, and support webOS OSE v2.6.0
+- Generate recipes for these ROS distro releases and update their `.bbappend`-s so that they build `DISTRO = "ros2"` with only
+  **dunfell** and **gatesgarth**:
+  - **melodic** 2020-04-22
+  - **melodic** 2020-05-28
+  - **melodic** 2020-06-12
+  - **melodic** 2020-07-07
+  - **melodic** 2020-08-07
+  - **dashing** 2020-05-29
+  - **dashing** 2020-08-06
+  - **eloquent** 2020-05-29
+  - **eloquent** 2020-08-13
+  - **foxy** 2020-07-10
+  - **foxy** 2020-07-23
+  - **foxy** 2020-08-07
+- Add support for **rolling** using a snapshot from 2020-07-29 and only build `DISTRO = "ros2"` with only **dunfell** and
+  **gatesgarth**.
+- Update to webOS OSE v2.6.0, build 218.
+- Keep the pins to HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
 - Drop the `-draft` suffixed branches.
+- Introduce `-next` suffixed branches. They are used in the same way as the `-next` suffixed branches in other OpenEmbedded
+  layers: to hold commits that are pending being merged into their corresponding unsuffixed branch, but whose history can be
+  rewritten before this happens.
+- Allow the use of `rpm` as the OpenEmbedded package manager.
+- Done when:
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **dashing**, **eloquent**, and **foxy**
+       with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **rolling** with **dunfell** and **gatesgarth**;
+    - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **dashing**,
+      **eloquent**. and **foxy** with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
+    - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **rolling** with
+      **dunfell** and **gatesgarth**;
+    - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **dashing**,
+      **eloquent**, and **foxy** with **thud**;
+    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for their supported `MACHINES`-s for **melodic**
+      with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
+    - `webos-image-ros-{core,turtlebot3-all,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for
+      **melodic** with **thud**;
+    - The images pass the sanity tests.
+
+### Milestone 15:
+### Technical debt and cleanup
+- Generate recipes for new ROS distro releases and update their `.bbappend`-s so that they build.
+- Keep the pins to HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
 - Drop setting `MCF_OE_RELEASE_SERIES` in `build/files/*.mcf`.
 - Drop the `.bbclass`-s deprecated in Milestone 12.
 - Implement the items under **Phase 3** in the **Layer Version 3** section, in particular, install the packages for ROS 2 distros
@@ -1093,21 +1151,6 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
   `ros-generate-recipes --from-local-source /path/to/package.xml`.
 - **mcf**: Support multiple `-f` options and recognize a `FetchOverrides` dict: `{ '<layer-name>': { <fetch> } }` for ease in
   doing CI from the `weboslayers.py` of webOS OSE; this will be file format 3.
-- Done when:
-    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **dashing**, and **eloquent** with each
-       of **thud**, **warrior**, **zeus**, and **dunfell**;
-    - `bitbake world` builds successfully for the supported `MACHINES`-s for **foxy** with **dunfell**;
-    - `ros-image-{core,world}` (`DISTRO = "ros2"`) and `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for
-      their supported `MACHINES`-s for **dashing**, and **eloquent** with each of **thud**, **warrior**, **zeus**, and
-      **dunfell**;
-    - `ros-image-{core,world}` build successfully for the supported `MACHINES`-s for **foxy** with **dunfell**;
-    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) and `webos-image-ros-{core,turtlebot3-all,world}`
-      (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **melodic**  with each of **thud**,
-      **warrior**, **zeus**, and **dunfell**;
-    - The images pass the sanity tests.
-
-### Milestone 15:
-### Cleanup
 - Finalize the `IMAGE_FEATURES` values.
 - Update `README.md` with contributions, attributions, governace, etc. sections (make similar to the one in `[legacy]`).
 - Move the build instructions from wiki to `[build]README.md`.
@@ -1118,6 +1161,21 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - Drop the second argument to `d.getVar()` when it's `True` (now the default).
 - Document what was done in Milestone 11 on a **How to Support a New OpenEmbedded Release** wiki page.
 - Document what was done in Milestone 13 on a **How to Support a New ROS Distro** wiki page.
+- Done when:
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **dashing**, **eloquent**, and **foxy**
+       with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **rolling** with **dunfell** and **gatesgarth**;
+    - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **dashing**,
+      **eloquent**. and **foxy** with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
+    - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **rolling** with
+      **dunfell** and **gatesgarth**;
+    - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **dashing**,
+      **eloquent**, and **foxy** with **thud**;
+    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for their supported `MACHINES`-s for **melodic**
+      with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
+    - `webos-image-ros-{core,turtlebot3-all,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for
+      **melodic** with **thud**;
+    - The images pass the sanity tests.
 
 ## Issues
 
@@ -1125,6 +1183,22 @@ This section has been moved into [Resolved Legacy Issues](https://github.com/ros
 will be posted to [`meta-ros` GitHub issues](https://github.com/ros/meta-ros/issues).
 
 ## Change Log
+
+### Revision 48
+- Introduce the practice of adding tags along the OpenEmbedded release series and build branches of the form:
+  `<BRANCH>/milestones/<N>`. Update `build/files/*.mcf` to use them.
+- Introduce rebaseable `-next` suffixed branches.
+- Mention in each milestone that the pins to HEAD commits of the upstream OpenEmbedded layers in `build/files/*.mcf` are kept
+  current.
+- Extend Milestone 13 to include supporting the second June **foxy** release with all of the OpenEmbedded release series and webOS
+  OSE (not just **dunfell**) and to support building all of the ROS distros (including **foxy**) with OpenEmbedded **gatesgarth**.
+- Extend Milestone 14 to include supporting **rolling** with OpenEmbedded **dunfell** and **gatesgarth**, supporting the
+  releases of other ROS distros announced as of mid-August, and updating to webOS OSE v2.6.0, build 218, but reduce its scope to
+  just supporting newer ROS distro releases (with **dunfell** and **gatesgarth** only) and webOS OSE releases. Its other items
+  have been moved into Milestone 15.
+- Correct the milestone "done when" items: webOS OSE is only supported with OpenEmbedded **thud**.
+- Indicate that Milestones 12 and 13 have been completed. Add the completion dates of several earlier milestones.
+- Fix typos.
 
 ### Revision 47
 - Indicate that Milestone 11 has been completed. Add the date of announcement to completed milestones for which one was posted.
@@ -1140,9 +1214,9 @@ will be posted to [`meta-ros` GitHub issues](https://github.com/ros/meta-ros/iss
 - As of Milestone 12, `bitbake world` must build successfully before a milestone is considered to have been completed.
 - Split off a number of items under **Phase 2** in the **Layer Version 3** section into a new **Phase 3** to be implemented in
   Milestone 14. Change the renaming of various bbclass-s in what's to be done for **Phase 2** to copying and deprecating (with
-  dropping to be done in Milestone 14), and drop the item to rename `DISTRO_FEATURES` and `IMAGE_FEATURES` values `ros-*` to
-  `ros-trial-*`.
-- Introduce a `ROS_OE_RELEASE_SERIES` setting in `conf/ros-distro/include/<ROS_DISTRO>/generated-ros-distro.conf`. Deprecate the
+  dropping to be done in Milestone 14 [now Milestone 15]), and drop the item to rename `DISTRO_FEATURES` and `IMAGE_FEATURES`
+  values `ros-*` to `ros-trial-*`.
+- Introduce a `ROS_OE_RELEASE_SERIES` setting in `meta-ros-common/conf/ros-distro/ros-distro.conf`. Deprecate the
   `MCF_OE_RELEASE_SERIES` variable set in `files/*.mcf`.
 - Change how the last commit of a milestone is marked. Currently, its commit summary has a `{{milestones/N}}` prefix. Change it to
   be a commit that sets the value of `ROS_DISTRO_METADATA_MILESTONE_*` in a new file
@@ -1156,7 +1230,7 @@ will be posted to [`meta-ros` GitHub issues](https://github.com/ros/meta-ros/iss
 - Mention additional characteristics of the branches following OpenEmbedded layer conventions.
 - Generated files don't have copyright years; drop them from the examples shown in this document.
 - Split the milestone headings in this document into two so that their description can be updated without invalidating links to
-  it.
+  them.
 - Fix typos.
 
 ### Revision 46
