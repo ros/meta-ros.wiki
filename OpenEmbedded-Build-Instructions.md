@@ -1,13 +1,13 @@
 # OpenEmbedded Build Instructions
 
-Revision: 20  Published: 2020-09-07
+Revision: 21  Published: 2020-09-10
 
-These instructions are for building ROS 2 **dashing**, **eloquent**, and **foxy** and ROS 1 **melodic** using OpenEmbedded release
-series **thud** (Yocto 2.6), **warrior** (Yocto 2.7), **zeus** (Yocto 3.0), **dunfell** (Yocto 3.1), or the yet to be released
-**gatesgarth** (Yocto 3.2) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also support for building images
-for the TurtleBot 3 Waffle Pi under ROS 1 **melodic**. The build machine should be a workstation-class PC with a minimum of 8 GB
-memory and ~100GB of free space, ideally on a separate SSD disk; however, the more processors and memory the build machine has,
-the faster the builds will be.
+These instructions are for building ROS 2 **dashing**, **eloquent**, **foxy**, and **rolling** and ROS 1 **melodic** using
+OpenEmbedded release series **thud** (Yocto 2.6), **warrior** (Yocto 2.7), **zeus** (Yocto 3.0), **dunfell** (Yocto 3.1), or the
+yet to be released **gatesgarth** (Yocto 3.2) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also support
+for building images for the TurtleBot 3 Waffle Pi under ROS 1 **melodic**. The build machine should be a workstation-class PC with
+a minimum of 8 GB memory and ~100GB of free space, ideally on a separate SSD disk; however, the more processors and memory the
+build machine has the faster the builds will be.
 
 An overview of OpenEmbedded/Yocto can be found in the
 [Yocto Project Overview and Concepts Manual](https://www.yoctoproject.org/docs/latest/overview-manual/overview-manual.html).
@@ -51,6 +51,7 @@ Additional information on `meta-ros` can be found in
     # ros_distro=dashing
     # ros_distro=eloquent
     # ros_distro=foxy
+    # ros_distro=rolling
     #
     # oe_release_series=thud
     # oe_release_series=warrior
@@ -415,6 +416,7 @@ appears, restart **turtlebot3_bringup** and try again.
   # ros_distro=dashing
   # ros_distro=eloquent
   # ros_distro=foxy
+  # ros_distro=rolling
   #
   # oe_release_series=thud
   # oe_release_series=warrior
@@ -498,6 +500,13 @@ The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `k
   to be executable.
 
 ## Change Log
+
+### Revision 21
+- Push branches `[dunfell]`, `[master]`, and `[build]` to publish
+  [Milestone 14](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-14). This milestone adds
+  support for the mid-year 2020 ROS distro releases (including ROS 2 **rolling**) with **dunfell** and **gatesgarth**, and
+  support for the release of webOS OSE v2.6.0 .
+- Push a few minor updates to the `[thud]`, `[warrior]`, and `[zeus]` branches.
 
 ### Revision 20
 - Push branches `[thud]`, `[warrior]`, `[zeus]`, `[dunfell]`, `[master]`, and `[build]` to publish
