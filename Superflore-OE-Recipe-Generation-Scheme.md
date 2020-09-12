@@ -1,6 +1,6 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 48  Published: 2020-09-07
+Revision: 49  Published: 2020-12-15
 
 ## General
 
@@ -44,8 +44,7 @@ Revision: 48  Published: 2020-09-07
 ### Installation
 
 - Follow the instructions [here](https://github.com/ros-infrastructure/superflore#installation) to install **superflore**. Version
-  0.3.2 or later must be used. Then
-  issue:
+  0.3.2-19-g4105ad8 or later must be used. Then issue:
 
     ``` sh
     sudo rosdep init
@@ -89,8 +88,9 @@ Revision: 48  Published: 2020-09-07
     ```
 
 - If there are entries in `meta-ros[12]-<ROS_DISTRO>/files/<ROS_DISTRO>/generated/rosdep-resolve.yaml` whose values are of the
-  form `${ROS_UNRESOLVED_PLATFORM_PKG_*}` (see [below](#filesros_distrogeneratedrosdep-resolveyaml) ), add `openembedded` stanzas
-  to `ros/rosdistro/rosdep/base.yaml`, `ros/rosdistro/rosdep/python.yaml`. or `ros/rosdistro/rosdep/ruby.yaml` for them:
+  form `${ROS_UNRESOLVED_DEP-*}` (see [below](#filesros_distrogeneratedrosdep-resolveyaml) ), add `openembedded` stanzas
+  to `ros/rosdistro/rosdep/base.yaml`, `ros/rosdistro/rosdep/python.yaml`, or `ros/rosdistro/rosdep/ruby.yaml` for them if they
+  are actually platform packages:
 
   ``` yaml
   <PLATFORM-PKG>:
@@ -104,7 +104,7 @@ Revision: 48  Published: 2020-09-07
   Python specified by `ROS_PYTHON_VERSION` for the ROS_DISTRO. A value of `[]` will prevent the generation of a dependency on
   `<PLATFORM-PKG>`. But because the `ros/rosdistro/rosdep/*.yaml` files are used for all ROS_DISTRO-s, do not use `[]` to
   eliminate a dependency that might be needed in another ROS_DISTRO. Instead, leave it unmapped and set
-  `ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM-PKG>` to `""` in `conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc`.
+  `ROS_UNRESOLVED_DEP-<PLATFORM-PKG>` to `""` in `conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc`.
 
 - Build the images, which will be done using the newly generated recipes, and run the sanity test -- instructions are
   [here](https://github.com/ros/meta-ros/wiki/OpenEmbedded-Build-Instructions#building-images).
@@ -113,6 +113,8 @@ Revision: 48  Published: 2020-09-07
   the contents of `.pr-message.tmp` for the description of the pull request.
 
 - If any of the `ros/rosdistro/rosdep/*.yaml` files were updated, issue a pull request for <https://github.com/ros/rosdistro>.
+  However, it is advisable to wait until the mappings have been used to generate recipes for all of the ROS distros and
+  OpenEmbedded release series before doing so.
 
 ## Layout
 
@@ -395,8 +397,8 @@ ROS_SUPERFLORE_GENERATED_RECIPES_FOR_COMPONENTS = " \
 
 # Platform packages without a OE-RECIPE@OE-LAYER mapping in base.yaml, python.yaml, or ruby.yaml. Until they are added, override
 # the settings in ros-distro.inc .
-ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG1> = "UNRESOLVED-<PLATFORM_PKG1>"
-ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG2> = "UNRESOLVED-<PLATFORM_PKG2>"
+ROS_UNRESOLVED_DEP-<PLATFORM_PKG1> = "ROS_UNRESOLVED_DEP-<PLATFORM_PKG1>"
+ROS_UNRESOLVED_DEP-<PLATFORM_PKG2> = "ROS_UNRESOLVED_DEP-<PLATFORM_PKG2>"
 ...
 
 # From the release announcement or the last field of the "release-ROS_DISTRO-YYYYMMDD" tag for the release in
@@ -468,8 +470,8 @@ ROS_SUPERFLORE_GENERATION_COMMIT = "<ROS-ROSDISTRO-COMMIT>"
 ### `files/<ROS_DISTRO>/generated/rosdep-resolve.yaml`
 - This contains the mappings used by **superflore** to resolve platform package dependency names, including the `@<OE-LAYER>` and
   including ones where the mapping is to `[]`. If there is no mapping specified for a name, its value is
-  `${ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG>}` and a `ROS_UNRESOLVED_PLATFORM_PKG_<PLATFORM_PKG> = "UNRESOLVED-<PLATFORM_PKG>"`
-  line is added to `conf/ros-distro/include/<ROS_DISTRO>/generated/superflore-ros-distro.inc`.
+  `${ROS_UNRESOLVED_DEP-<DEPENDENCY>}` and a `ROS_UNRESOLVED_DEP-<DEPENDENCY> = "ROS_UNRESOLVED_DEP-<DEPENDENCY>" `line is added
+  to `conf/ros-distro/include/<ROS_DISTRO>/generated/superflore-ros-distro.inc`.
 - The first line of the file is the comment: `# <ROS_DISTRO>/rosdep-resolve.yaml`.
 - Can convert into one line per item using `sed -n -e '/\[\]$/ p' -e '/:$/ {;N;s/\n-//p;}'`.
 
@@ -561,13 +563,16 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
   deprecate the former.
 
 ### Phase 3
+- Eliminate the requirement to set `ROS_DISTRO` in `conf/bblayers.conf` and, hence, drop its setting in `build/files/*.mcf`.
+
+### Phase 4
 - Install the packages for ROS 2 distros under `/opt/ros/<ROS_DISTRO>` instead of `/usr` and drop `/usr/bin/ros_setup.sh`.
 - Have **ros-generate-recipes** move `newer-platform-components.list` to `meta-ros[12]/files/generated/ros[12]` and append
   generated `PREFERRED_VERSION_*` settings for the components to
   `meta-ros[12]-<ROS_DISTRO>/conf/ros-distro/include/<ROS_DISTRO>/generated/superflore-ros-distro.inc`. This is needed because
   ROS 1 and ROS 2 have different archives for these packages and there is nothing that enforces that they have the same version in
-  both.
-- Eliminate the requirement to set `ROS_DISTRO` in `conf/bblayers.conf`.
+  both. For **noetic**, **foxy** and **rolling**, generate `newer-platform-components.list` from
+  <http://packages.ros.org/ros2/ubuntu/dists/focal/main/source/Sources.gz>.
 
 ### Migration of Layer Version 2 Files
 
@@ -1028,7 +1033,8 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - Use conditional `PNBLACKLIST`-s based on the values in `ROS_WORLD_SKIP_GROUPS` to exclude recipes for packages that do not build
   from `bitbake world`.
 - Split off a number of items under **Phase 2** in the **Layer Version 3** section into a new **Phase 3** to be implemented in
-  Milestone 14 [now Milestone 15]. Implement those that remain in **Phase 2**.
+  Milestone 14 [now split again to **Phase 3** and **Phase 4**, the former to be implemented in Milestone 15]. Implement those
+  that remain in **Phase 2**.
 - Change the policy for selecting versions of platform packages provided by OpenEmbedded: instead of attempting to match the
   versions provided by `ROS_DISTRO_BASELINE_PLATFORM` (`ubuntu-bionic`), use the default version provided by the OpenEmbedded
   release series being used and drop the `meta-ros-common/conf/ros-distro/include/ubuntu-bionic` subdirectory. Note that
@@ -1080,7 +1086,7 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - Subsequently, add support for **foxy** with the remaining OpenEmbedded release series and `DISTRO = "webos"`. Tag the `[build]`
   branch with `build/milestones/13-all`.
 - Keep the `-draft` suffixed branches coincident with the unsuffixed ones.
-- Keep the pins to HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
+- Keep the pins to the HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
 - Done when:
     - `bitbake world` builds successfully for the supported `MACHINES`-s for **foxy**  with each of **thud**, **warrior**,
       **zeus**, **dunfell**, and **gatesgarth**;
@@ -1095,22 +1101,22 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 ### Support mid-year 2020 ROS distro releases (including ROS 2 **rolling**) with **dunfell** and **gatesgarth**, and support webOS OSE v2.6.0
 - Generate recipes for these ROS distro releases and update their `.bbappend`-s so that they build `DISTRO = "ros2"` with only
   **dunfell** and **gatesgarth**:
-  - **melodic** 2020-04-22
-  - **melodic** 2020-05-28
-  - **melodic** 2020-06-12
-  - **melodic** 2020-07-07
-  - **melodic** 2020-08-07
-  - **dashing** 2020-05-29
-  - **dashing** 2020-08-06
-  - **eloquent** 2020-05-29
-  - **eloquent** 2020-08-13
-  - **foxy** 2020-07-10
-  - **foxy** 2020-07-23
-  - **foxy** 2020-08-07
+    - **melodic** 2020-04-22
+    - **melodic** 2020-05-28
+    - **melodic** 2020-06-12
+    - **melodic** 2020-07-07
+    - **melodic** 2020-08-07
+    - **dashing** 2020-05-29
+    - **dashing** 2020-08-06
+    - **eloquent** 2020-05-29
+    - **eloquent** 2020-08-13
+    - **foxy** 2020-07-10
+    - **foxy** 2020-07-23
+    - **foxy** 2020-08-07
 - Add support for **rolling** using a snapshot from 2020-07-29 and only build `DISTRO = "ros2"` with only **dunfell** and
   **gatesgarth**.
 - Update to webOS OSE v2.6.0, build 218.
-- Keep the pins to HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
+- Keep the pins to the HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
 - Drop the `-draft` suffixed branches.
 - Introduce `-next` suffixed branches. They are used in the same way as the `-next` suffixed branches in other OpenEmbedded
   layers: to hold commits that are pending being merged into their corresponding unsuffixed branch, but whose history can be
@@ -1126,23 +1132,124 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
       **dunfell** and **gatesgarth**;
     - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **dashing**,
       **eloquent**, and **foxy** with **thud**;
-    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for their supported `MACHINES`-s for **melodic**
-      with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
+    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for their supported `MACHINES`-s for
+      **melodic** with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
     - `webos-image-ros-{core,turtlebot3-all,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for
       **melodic** with **thud**;
     - The images pass the sanity tests.
+- **COMPLETED 2020-09-08**
 
 ### Milestone 15:
-### Technical debt and cleanup
-- Generate recipes for new ROS distro releases and update their `.bbappend`-s so that they build.
-- Keep the pins to HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
+### Support webOS OSE v2.8.0 and OpenEmbedded **hardknott**, drop/reduce support for OpenEmbedded **thud**, **warrior**, and **zeus**
+- Update to webOS OSE v2.8.0, build 263, which is built with OpenEmbedded **dunfell** instead of **thud**.
+- With OpenEmbedded **thud** no longer used by webOS OSE and **warrior**, and **zeus** no longer at the **Stable** Support Level,
+  drop or reduce support for them as per [Policies](https://github.com/ros/meta-ros/wiki/Policies).
+- OpenEmbedded **gatesgarth** has been released. Finalize support for building all current ROS distros with it. `[master]` now
+  targets the next OpenEmbedded release under active development: **hardknott**.
+- Update [Package Version Differences](https://github.com/ros/meta-ros/wiki/Package-Version-Differences) for the changes
+  introduced by webOS OSE v2.8.0 and for newer packages from the upstream OpenEmbedded layers.
+- Generate recipes for the new ROS distro releases since Milestone 14 and update their `.bbappend`-s so that they build with
+  **dunfell**, **gatesgarth**, and **hardknott**:
+    - **melodic** 2020-08-26
+    - **melodic** 2020-09-15
+    - **melodic** 2020-10-12
+    - **dashing** 2020-10-27
+    - **foxy** 2020-08-27
+    - **foxy** 2020-09-10
+    - **foxy** 2020-09-12
+    - **foxy** 2020-10-09
+    - **foxy** 2020-11-05
+    - **rolling** 2020-10-12
+- Use a new version (0.3.2-19-g4105ad8) of **superflore** to generate the recipes for last of the ROS distro releases. This
+  version:
+  - improves the accuracy of the `LICENSE` values generated from the values found in `package.xml`, especially for those which
+    are a variant of GPL version 3 (which had been misclassified as being GPL version 2);
+  - correctly parses conditional `<build_type>` tags;
+  - changes the `ROS_UNRESOLVED_PLATFORM_PKG_` variable prefix to `ROS_UNRESOLVED_DEP-` because what's unresolved is not always a
+    platform package and to prevent it from being interpreted as an override by **bitbake**, and changes the prefix of their
+    generated values from `UNRESOLVED-` to `ROS_UNRESOLVED_DEP-` so as to make searching for where it's assigned easier;
+  - hardcodes `ROS_PYTHON_VERSION` to be `2` for **melodic** and `3` otherwise.
+- Keep the pins to the HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
+- Add entries to the `base.yaml` and `python.yaml` of `ros/rosdistro.git` for the platform packages for which
+  `ROS_UNRESOLVED_DEP-*` settings were added to `conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc`. Remove most of the
+  settings, re-run **ros-generate-cache** and **ros-generate-recipes**, and confirm that `bitbake world` parses successfully. Also
+  update the mappings of the Python 2 platform packages in `python.yaml` to follow what's specified in this document, ie, change
+  them to have a `${PYTHON_PN}-` prefix so that they map to the packages for the version of Python specified by
+  `ROS_PYTHON_VERSION` for the ROS distro. Create a PR for `ros/rosdistro.git` with the `*.yaml` changes.
+- Move all but one of the items in **Phase 3** of **Layer Version 3** to a new **Phase 4**. Implement the remaining item:
+  eliminate the requirement to set `ROS_DISTRO` in `conf/bblayers.conf`, and hence, in `build/files/*.mcf`
 - Drop setting `MCF_OE_RELEASE_SERIES` in `build/files/*.mcf`.
+- Adjust the default `BBFILE_PRIORITY_*` settings in `*/conf/layer.conf` so that layers are searched for recipes in the order of
+  their dependency. This behavior will be more intuitive for those who aren't using `mcf` (which already arranges for this to
+  happen).
 - Drop the `.bbclass`-s deprecated in Milestone 12.
-- Implement the items under **Phase 3** in the **Layer Version 3** section, in particular, install the packages for ROS 2 distros
-  under `/opt/ros/<ROS_DISTRO>` instead of `/usr` and eliminate the requirement to set `ROS_DISTRO` in `conf/bblayers.conf`.
-  Update this document for the new files generated by **ros-generate-recipes**.
-- Change the scheme used to map Python 2 platform packages in `python.yaml` so that they map to the packages for the version of
-  Python specified by `ROS_PYTHON_VERSION` for the ROS_DISTRO.
+- Update `COPYING.MIT` with LG's copyright notice; drop `CONTENTS`.
+- Update `.travis.yml` so that it does somthing useful; drop `.yottaci.yml` and its assocated GitHub Webhook
+  (`https://bbcifunctions.azurewebsites.net/api/github_trigger (pull_request and push)`.
+- Now that ROS distro releases are being tagged with `<ROS_DISTRO>/YYYY-MM-DD` in `ros/rosdistro.git` (see
+  [Guidelines for gating a sync to main](https://github.com/ros-infrastructure/ros_buildfarm/blob/master/doc/ongoing_operations.rst#guidelines-for-gating-a-sync-to-main)),
+  modify **ros-generate-cache** and **ros-generate-recipes** to follow this convention and start including hyphens in the names
+  `meta-ros` uses for ROS distro releases.
+- Done when:
+    - `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for
+      **melodic**, **dashing**, **eloquent**, **foxy**, and **rolling** with **dunfell**, **gatesgarth**, and **hardknott**;
+    - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **melodic**,
+      **dashing**, **eloquent**, **foxy**, and **rolling** with **dunfell**;
+    - `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) builds successfully for its supported `MACHINES`-s for **melodic** with
+      **dunfell**, **gatesgarth**, and **hardknott**;
+    - `webos-image-ros-turtlebot3-all` (`DISTRO = "webos"`) builds successfully for its supported `MACHINES`-s for **melodic**
+      with **dunfell**;
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **dashing**, **eloquent**, **foxy**, and
+      **rolling** with **dunfell**, **gatesgarth**, and **hardknott**, or if it doesn't, the packages that fail to build are
+      judged likely to be shortly fixed upstream and unlikely to be used by the ROS community;
+    - the images pass the sanity tests;
+    - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully
+      for their supported `MACHINES`-s for **melodic**, **dashing**, and **foxy** with **zeus**;
+    - a "best effort" has been made to have `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) build successfully for its supported
+      `MACHINES`-s for **melodic** with **zeus**.
+
+### Milestone 16:
+### Support ROS 1 **noetic** and end of 2020 releases of other ROS distros
+- Add support for ROS 1 **noetic** (see
+  [ROS 1 Noetic Ninjemys](https://discourse.ros.org/t/ros-noetic-ninjemys-release/14262) with OpenEmbedded **dunfell**,
+  **gatesgarth**, and **hardknott**.
+- Generate recipes for the new releases of other ROS distro releases since Milestone 15 and update their `.bbappend`-s so that
+  they build with **dunfell**, **gatesgarth**, and **hardknott**:
+    - **melodic** 2020-11-11
+    - **melodic** 2020-12-07
+    - **noetic** 2020-10-09
+    - **noetic** 2020-11-30
+    - **noetic** 2020-12-14
+    - **dashing** 2020-12-02
+    - **eloquent** 2020-12-14
+    - **foxy** 2020-12-11
+- Keep the pins to the HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
+- Done when:
+    - `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for
+      **melodic**, **noetic**, **dashing**, **eloquent**, **foxy**, and **rolling** with **dunfell**, **gatesgarth**, and
+      **hardknott**;
+    - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **melodic**,
+      **noetic**, **dashing**, **eloquent**, **foxy**, and **rolling** with **dunfell**;
+    - `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) builds successfully for its supported `MACHINES`-s for **melodic** with
+      **dunfell**, **gatesgarth**, and **hardknott**;
+    - `webos-image-ros-turtlebot3-all` (`DISTRO = "webos"`) builds successfully for its supported `MACHINES`-s for **melodic**
+      with **dunfell**;
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **noetic**, **dashing**, **eloquent**,
+      **foxy**, and **rolling** with **dunfell**, **gatesgarth**, and **hardknott**, or if it doesn't, the packages that fail to
+      build are judged likely to be shortly fixed upstream and unlikely to be used by the ROS community;
+    - the images pass the sanity tests;
+    - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully
+      for their supported `MACHINES`-s for **melodic**, **noetic**, **dashing**, and **foxy** with **zeus**;
+    - a "best effort" has been made to have `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) build successfully for its supported
+      `MACHINES`-s for **melodic** with **zeus**.
+
+### Milestone 17:
+### Technical debt and cleanup
+- Drop support for ROS 2 **eloquent** because it's now past its EOL.
+- Generate recipes for new ROS distro releases and update their `.bbappend`-s so that they build.
+- Keep the pins to the HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
+- Implement the items under **Phase 4** in the **Layer Version 3** section and update this document for the new files generated by
+  **ros-generate-recipes**.
 - Drop from **superflore** its generation of `ROS_DISTRO_METADATA_VERSION_REVISION` in
   `conf/ros-distro/include/<ROS_DISTRO>/generated/superflore-ros-distro.inc`.
 - Support building from a locally modified source tree: add `inherit ${@ 'externalsrc' if d.getVar('EXTERNALSRC') else ''}` to
@@ -1152,30 +1259,33 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - **mcf**: Support multiple `-f` options and recognize a `FetchOverrides` dict: `{ '<layer-name>': { <fetch> } }` for ease in
   doing CI from the `weboslayers.py` of webOS OSE; this will be file format 3.
 - Finalize the `IMAGE_FEATURES` values.
+    - Convert per-device configuration from a USB flash drive code in webos-compat.inc to a bbappend that creates a package that's
+      per-device configuration from a USB flash drive and conditionally included based on an `IMAGE_FEATURES`
 - Update `README.md` with contributions, attributions, governace, etc. sections (make similar to the one in `[legacy]`).
 - Move the build instructions from wiki to `[build]README.md`.
 - Determine the root cause as to why the dependencies from `package.xml` are not always correct.
 - Submit PR-s to add the dependencies found to be missing in the `package.xml` files of the upstream ROS components.
 - Support use of the Connext and OpenSplice DDS implementations.
-- Convert the per-device config for webOS OSE to be a package that's conditionally included based on an `IMAGE_FEATURES` value.
 - Drop the second argument to `d.getVar()` when it's `True` (now the default).
-- Document what was done in Milestone 11 on a **How to Support a New OpenEmbedded Release** wiki page.
-- Document what was done in Milestone 13 on a **How to Support a New ROS Distro** wiki page.
+- Document what was done in Milestone 15 on a **How to Support a New OpenEmbedded Release** wiki page.
+- Document what was done in Milestone 16 on a **How to Support a New ROS Distro** wiki page.
 - Done when:
-    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **dashing**, **eloquent**, and **foxy**
-       with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
-    - `bitbake world` builds successfully for the supported `MACHINES`-s for **rolling** with **dunfell** and **gatesgarth**;
     - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **dashing**,
-      **eloquent**. and **foxy** with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
-    - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **rolling** with
-      **dunfell** and **gatesgarth**;
+      **eloquent**, **foxy**, and  **rolling** with **dunfell**, **gatesgarth**, and **hardknott**;
     - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **dashing**,
-      **eloquent**, and **foxy** with **thud**;
-    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for their supported `MACHINES`-s for **melodic**
-      with each of **thud**, **warrior**, **zeus**, **dunfell**, and **gatesgarth**;
+      **eloquent**, **foxy**, and **rolling** with **dunfell**;
+    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for their supported `MACHINES`-s for
+      **melodic** and **noetic** with **dunfell**, **gatesgarth**, and **hardknott**;
     - `webos-image-ros-{core,turtlebot3-all,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for
-      **melodic** with **thud**;
-    - The images pass the sanity tests.
+      **melodic** and **noetic** with **dunfell**;
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **noetic**, **dashing**, **eloquent**,
+      **foxy**, and **rolling** with **dunfell**, **gatesgarth**, and **hardknott**, or if it doesn't, the packages that fail to
+      build are judged likely to be shortly fixed upstream and unlikely to be used by the ROS community;
+    - the images pass the sanity tests;
+    - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported
+      `MACHINES`-s for **dashing** and **foxy** with **zeus**;
+    - a "best effort" has been made to have `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for
+      their supported `MACHINES`-s for **melodic** and **noetic** with **zeus**.
 
 ## Issues
 
@@ -1184,11 +1294,33 @@ will be posted to [`meta-ros` GitHub issues](https://github.com/ros/meta-ros/iss
 
 ## Change Log
 
+### Revision 49
+- Add a Milestone 16 to introduce support for ROS 1 **noetic** and to add support for the end of 2020 releases of the other ROS
+  distros.
+- Repurpose Milestone 15 to introduce support for webOS OSE v2.8.0, build 263, and OpenEmbedded **hardknott**, and to drop/reduce
+  support for OpenEmbedded **thud**, **warrior**, and **zeus**. Move most of the Milestone 15 technical debt and cleanup items to
+  a new Milestone 17, but add a few new ones to Milestone 15. Update the milestone "done when" items for the support changes.
+- Drop support for ROS 2 **eloquent** in Milestone 17.
+- Use a new version (0.3.2-19-g4105ad8) of **superflore** when generating the recipes for last of the Milestone 15 ROS distro
+  releases. Update this document for its changes of the `ROS_UNRESOLVED_PLATFORM_PKG_` variable prefix to `ROS_UNRESOLVED_DEP-`
+  and the prefix of their generated values from `UNRESOLVED-` to `ROS_UNRESOLVED_DEP-`.
+- Add to Milestone 15 updating `base.yaml` and `python.yaml` for the platform packages for which `ROS_UNRESOLVED_DEP-*` settings
+  have been generated and creating a PR for `ros/rosdistro.git` with the changes.
+- Recommend waiting until the new platform package mappings have been used to generate recipes for all of the ROS distros and
+  OpenEmbedded release series before creating the `ros/rosdistro.git` PR for them.
+- Change the milestone "done when" items to not require that `bitbake world` always build successfully and create separate items
+  for the TurtleBot 3 image, which will initially not be required to build for **noetic**.
+- Split off a **Phase 4** from **Phase 3** of **Layer Version 3** so that the items can be worked on in different milestones.
+  Include in **Phase 4** an item to generate `newer-platform-components.list` from
+  <http://packages.ros.org/ros2/ubuntu/dists/focal/main/source/Sources.gz> for **noetic**, **foxy** and **rolling**.
+- Indicate that Milestone 14 has been completed.
+- Fix typos and formatting.
+
 ### Revision 48
 - Introduce the practice of adding tags along the OpenEmbedded release series and build branches of the form:
   `<BRANCH>/milestones/<N>`. Update `build/files/*.mcf` to use them.
 - Introduce rebaseable `-next` suffixed branches.
-- Mention in each milestone that the pins to HEAD commits of the upstream OpenEmbedded layers in `build/files/*.mcf` are kept
+- Mention in each milestone that the pins to the HEAD commits of the upstream OpenEmbedded layers in `build/files/*.mcf` are kept
   current.
 - Extend Milestone 13 to include supporting the second June **foxy** release with all of the OpenEmbedded release series and webOS
   OSE (not just **dunfell**) and to support building all of the ROS distros (including **foxy**) with OpenEmbedded **gatesgarth**.
@@ -1213,8 +1345,9 @@ will be posted to [`meta-ros` GitHub issues](https://github.com/ros/meta-ros/iss
   images for **melodic** to build successfully (albeit with many packages excluded).
 - As of Milestone 12, `bitbake world` must build successfully before a milestone is considered to have been completed.
 - Split off a number of items under **Phase 2** in the **Layer Version 3** section into a new **Phase 3** to be implemented in
-  Milestone 14. Change the renaming of various bbclass-s in what's to be done for **Phase 2** to copying and deprecating (with
-  dropping to be done in Milestone 14 [now Milestone 15]), and drop the item to rename `DISTRO_FEATURES` and `IMAGE_FEATURES`
+  Milestone 14 [[now **Layer Version 4**, **Phase 1** to be implemented in Milestone 15]. Change the renaming of various
+  bbclass-s in what's to be done for **Phase 2** to copying and deprecating (with dropping to be done in Milestone 14
+  [now Milestone 15]), and drop the item to rename `DISTRO_FEATURES` and `IMAGE_FEATURES`
   values `ros-*` to `ros-trial-*`.
 - Introduce a `ROS_OE_RELEASE_SERIES` setting in `meta-ros-common/conf/ros-distro/ros-distro.conf`. Deprecate the
   `MCF_OE_RELEASE_SERIES` variable set in `files/*.mcf`.
@@ -1286,10 +1419,10 @@ will be posted to [`meta-ros` GitHub issues](https://github.com/ros/meta-ros/iss
 - Drop information about _component type_; with layer version 3, there's no need to distinguish between them.
 - Indicate the earliest version of **superflore** that must be used to generate the recipes for layer version 3.
 - Split the layer version 3 implementation into two phases and place in different milestones. Additions to its features include:
-  - Move `webos-compat.inc`, `webos-image-*`, and `files/examples/webos-device-confg` into a separate integration layer with its
-     own repo: `ros/meta-ros-webos.git`.
-  - Eliminate the requirement to set `DISTRO` and `ROS_DISTRO` in `conf/bblayers.conf`.
-  - Make changes to the OE distro name and version for `DISTRO = "ros1"` and `DISTRO = "ros2"`.
+    - Move `webos-compat.inc`, `webos-image-*`, and `files/examples/webos-device-confg` into a separate integration layer with its
+      own repo: `ros/meta-ros-webos.git`.
+    - Eliminate the requirement to set `DISTRO` and `ROS_DISTRO` in `conf/bblayers.conf`.
+    - Make changes to the OE distro name and version for `DISTRO = "ros1"` and `DISTRO = "ros2"`.
 - Drop a couple of items that appear elsewhere from the ROS_SUPERFLORE_GENERATION_SCHEME 3 list.
 - Add two new issues.
 - Add an item to the version differences tables for a platform package used by **melodic**.
