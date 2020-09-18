@@ -1,6 +1,6 @@
 # Policies
 
-Revision: 4  Published: 2020-12-15
+Revision: 5  Published: 2021-06-24
 
 ## OpenEmbedded Release Series Support
 
@@ -23,7 +23,8 @@ a reasonable value, our support policy for OpenEmbedded release series is as fol
    have a Support Level of **Stable** or **Long Term Support**, `build/files/{webos,ros[12]}-*-<WEBOS-OE-RELEASE-SERIES>.mcf` are
    moved to `build/files-unsupported` and builds are no longer done using them, except those for ROS distro-s which are LTS, eg,
    **dashing** or **melodic**, where this is done when the OpenEmbedded release series moves to the **EOL** Support Level.
-5. When a ROS distro reaches its EOL, its `meta-ros[12]-<ROS-DISTRO>` sublayer is dropped, its
+5. When a ROS distro reaches its EOL and keeping it building successfully becames non-trivial because of on-going updates to the
+   OpenEmbedded release series, its `meta-ros[12]-<ROS-DISTRO>` sublayer is dropped, its
    `build/files/{webos,ros[12]}-<ROS-DISTRO>-*.mcf`are moved to `build/files-unsupported`, and builds are no longer done using
    them.
 6. There will always be at least one `build/files/{webos,ros[12]}-<ROS-DISTRO>-<OE-RELEASE-SERIES>.mcf` for every non-EOL ROS
@@ -32,17 +33,17 @@ a reasonable value, our support policy for OpenEmbedded release series is as fol
 ## MACHINE Support
 
 As of Milestone 11, `meta-ros` supports building for OpenEmbedded release series newer than **thud** and has migrated to webOS OSE
-version 2.x . This means that `meta-ros` can be built for Raspberry Pi 4, 64-bit and 32-bit, as well as Raspberry Pi 3. In order
+version 2.x . This means that `meta-ros` could be built for Raspberry Pi 4, 64-bit and 32-bit, as well as Raspberry Pi 3. In order
 to reduce the number of combinations for which we do builds, the policy is that we will do them for one variant of QEMU and one
 variant of Raspberry Pi for each OpenEmbedded release series based on the `DISTRO` as per the table below. However, we won't do
 anything that knowing prevents others from building for the other variants.
 
-| OpenEmbedded Release Series \| `DISTRO:` | `ros1` | `ros2` | `webos`|
-| ---------------------------------------- | ------ | ------ | ------ |
-| **thud**    | `qemux86`, `raspberrypi3` | `qemux86`, `raspberrypi3`       | `qemux86`, `raspberrypi4` |
-| **warrior** | `qemux86`, `raspberrypi4` | `qemux86-64`, `raspberrypi4-64` | N/A |
-| **zeus**    | `qemux86`, `raspberrypi4` | `qemux86-64`, `raspberrypi4-64` | N/A |
-| **dunfell** | `qemux86`, `raspberrypi4` | `qemux86-64`, `raspberrypi4-64` | N/A |
+| OpenEmbedded Release Series \| `DISTRO:`   | `ros1` | `ros2` | `webos`|
+| ------------------------------------------ | ------ | ------ | ------ |
+| **dunfell**    | `qemux86`, `raspberrypi4` | `qemux86-64`, `raspberrypi4-64` | `qemux86`, `raspberrypi4` |
+| **gatesgarth** | `qemux86`, `raspberrypi4` | `qemux86-64`, `raspberrypi4-64` | N/A |
+| **hardknott**  | `qemux86`, `raspberrypi4` | `qemux86-64`, `raspberrypi4-64` | N/A |
+| **honister**   | `qemux86`, `raspberrypi4` | `qemux86-64`, `raspberrypi4-64` | N/A |
 
 We are keeping `ros1` builds 32-bit because its package that supports the Raspberry Pi camera (`raspicam-node`) can not be built
 for 64-bit.
@@ -71,6 +72,12 @@ import or creation used, unless the ROS package(s) that are dependent on it requ
   not be constrained by this and will the track the latest available from the upstream OpenEmbedded layers.
 
 ## Change Log
+
+### Revision 5
+- Update the **MACHINE Support** section for the changes to the OpenEmbedded release series supported in Milestone 16:
+   - Drop **thud**, **warrior**, **zeus**. This means we are no longer doing builds for `raspberrypi3`.
+   - Add **gatesgarth**, **hardknott**, and **honister**.
+- Clarify when support for an EOL ROS distro is dropped.
 
 ### Revision 4
 - Update for the introduction of a **Long Term Support** Yocto Support Level.
