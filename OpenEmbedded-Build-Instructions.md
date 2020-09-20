@@ -1,19 +1,22 @@
 # OpenEmbedded Build Instructions
 
-Revision: 21  Published: 2020-09-10
+Revision: 22  Published: 2020-12-23
 
 These instructions are for building ROS 2 **dashing**, **eloquent**, **foxy**, and **rolling** and ROS 1 **melodic** using
-OpenEmbedded release series **thud** (Yocto 2.6), **warrior** (Yocto 2.7), **zeus** (Yocto 3.0), **dunfell** (Yocto 3.1), or the
-yet to be released **gatesgarth** (Yocto 3.2) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also support
-for building images for the TurtleBot 3 Waffle Pi under ROS 1 **melodic**. The build machine should be a workstation-class PC with
-a minimum of 8 GB memory and ~100GB of free space, ideally on a separate SSD disk; however, the more processors and memory the
-build machine has the faster the builds will be.
+OpenEmbedded release series **dunfell** (Yocto 3.1), **gatesgarth** (Yocto 3.2), or the yet to be released **hardknott**
+(Yocto 3.3) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also support for building images for the
+TurtleBot 3 Waffle Pi using ROS 1 **melodic**. The build machine should be a workstation-class PC with a minimum of 8 GB memory
+and ~100GB of free disk space, ideally on a separate SSD disk; however, the more processors and memory the build machine has the
+faster the builds will be.
 
 An overview of OpenEmbedded/Yocto can be found in the
 [Yocto Project Overview and Concepts Manual](https://www.yoctoproject.org/docs/latest/overview-manual/overview-manual.html).
 
 Additional information on `meta-ros` can be found in
 [**Superflore** OE Recipe Generation Scheme](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme).
+
+If you are new to OpenEmbedded, please follow the instructions in the section below. If you already are familiar with OpenEmbedded and have an
+existing project to which you'd like to add a ROS distro, please jump to the [next section](#add-meta-ros-to-an-existing-openembedded-project).
 
 ## Build Environment Setup
 
@@ -29,7 +32,7 @@ Additional information on `meta-ros` can be found in
     ```
 
 2. Setup **bitbake** and OpenEmbedded using a separate disk for the build artifacts (~100GB required if the working files are kept).
-   **NOTE:** This can only be done in a new directory. To update an existing project, see **Usage Notes** below.
+   **NOTE:** This can only be done in a new directory. To update an existing **mcf** project, see **Usage Notes** below.
 
     ``` sh
     mkdir "<NEW-PROJECT-DIR>"
@@ -39,13 +42,12 @@ Additional information on `meta-ros` can be found in
     mkdir conf
     ln -snf ../conf build/.
 
-    # Clone the OpenEmbedded metadata layers and generate conf/bblayers.conf . Select a configuration based on the OpenEmbedded
-    # DISTRO (ros1, ros2, or webos), the ROS distro (melodic, dashing, or eloquent), and the OpenEmbedded release series (thud,
-    # warrior, zeus, dunfell, or gatesgarth) that you wish to build:
+    # Select a configuration based on the OpenEmbedded DISTRO (ros1, ros2, or webos), the ROS distro (melodic, dashing, eloquent,
+    # foxy, or rolling), and the OpenEmbedded release series (dunfell, gatesgarth, or hardknott) that you wish to build:
     #
     # distro=ros1
     # distro=ros2
-    # distro=webos (oe_release_series=thud only)
+    # distro=webos (oe_release_series=dunfell only)
     #
     # ros_distro=melodic
     # ros_distro=dashing
@@ -53,14 +55,13 @@ Additional information on `meta-ros` can be found in
     # ros_distro=foxy
     # ros_distro=rolling
     #
-    # oe_release_series=thud
-    # oe_release_series=warrior
-    # oe_release_series=zeus
     # oe_release_series=dunfell
     # oe_release_series=gatesgarth
-
+    # oe_release_series=hardknott
     cfg=$distro-$ros_distro-$oe_release_series.mcf
     cp build/files/$cfg conf/.
+
+    # Clone the OpenEmbedded metadata layers and generate conf/bblayers.conf .
     build/scripts/mcf -f conf/$cfg
 
     # Set up the shell environment for this build and create a conf/local.conf . We expect all of the variables below to be unset.
@@ -102,6 +103,7 @@ Additional information on `meta-ros` can be found in
     # being used.
     ROS_WEBOS_DISTRO_VERSION_APPEND ?= ".${MCF_WEBOS_BUILD_NUMBER}"
 
+    # These two are only used in the additions to conf/local.conf below:
     ROS_OE_RELEASE_SERIES_SUFFIX ?= "-${ROS_OE_RELEASE_SERIES}"
     # Because of a bug in OpenEmbedded, <ABSOLUTE-PATH-TO-DIRECTORY-ON-SEPARATE-DISK> can not be a symlink.
     ROS_COMMON_ARTIFACTS ?= "<ABSOLUTE-PATH-TO-DIRECTORY-ON-SEPARATE-DISK>"
@@ -146,6 +148,20 @@ Additional information on `meta-ros` can be found in
     # ROS-ADDITIONS-END
     ```
 
+Now you are ready to [build an image](#building-images).
+
+## Add meta-ros to an Existing OpenEmbedded Project
+
+1. Clone the branch of `ros/meta-ros.git` for the OpenEmbedded release series you are using.
+
+2. Add `meta-ros[12]-<ROS_DISTRO>` to your `conf/bblayers.conf`.
+
+3. Run `bitbake -p ros-core`.
+
+4. Add the other layers it reports as missing to your `conf/bblayers.conf`.
+
+5. Add whatever might be useful from step 3 of the previous section to the bottom of your `conf/local.conf`.
+
 ## Building Images
 
 Various **WARNING**-s will be issued by **bitbake** when building these images. They can be ignored. After a successful build of
@@ -177,8 +193,7 @@ for more information.
 
 #### 2. `ros-image-world`
 
-This image contains all packages from a ROS distro that currently build and can be included in an image without
-conflicts. To include more when using **warrior** or **zeus**, add `DISTRO_FEATURES_append = " opengl"` to your `conf/local.conf`.
+This image contains all packages from a ROS distro that can be built and included in an image without conflicts.
 
 ``` sh
 source openembedded-core/oe-init-build-env
@@ -186,13 +201,17 @@ cd -
 bitbake ros-image-world
 ```
 
+Groups of packages that cannot be built using the current build configuration (based on the metadata layers included in
+`conf/bblayers.conf`, `DISTRO_FEATURES`, `LICENSE_FLAGS_WHITELIST`, etc.) are skipped via values added to the
+`ROS_WORLD_SKIP_GROUPS` variable in `meta-ros[12]-<ROS_DISTRO>/conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc`. If you need
+to include some of the skipped packages, locate the corresponding addition to `ROS_WORLD_SKIP_GROUPS` in `ros-distro.inc`; it will
+state what needs to be done in order to unblacklist the recipes for the packages.
+
 #### 3. `ros-image-turtlebot3-core` (ROS 1 **melodic** only)
 
 This image contains the packages required for the core TurtleBot 3 operation listed
 [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#3-install-dependent-packages-on-turtlebot-pc)
 and [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/appendix_raspi_cam/#installation).
-
-If using **warrior** or **zeus**, add `DISTRO_FEATURES_append = " opengl"` to your `conf/local.conf`
 
 Note that [this](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#4-usb-settings) is not needed,
 because the images use `root` for their user account.)`.
@@ -213,8 +232,6 @@ IMAGE_INSTALL_append_pn-ros-image-turtlebot3-core = " <PKG1> <PKG2> ..."
 
 By default, this webOS OSE image contains all of the non-simulation related `turtlebot3-` prefixed packages and their
 prerequisities mentioned in the [TurtleBot3 e-Manual](http://emanual.robotis.com/docs/en/platform/turtlebot3/overview/).
-
-If using **warrior** or **zeus**, add `DISTRO_FEATURES_append = " opengl"` to your `conf/local.conf`
 
 Note that [this](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#4-usb-settings) is not needed,
 because the images use `root` for their user account.)
@@ -258,14 +275,19 @@ for more information.
 
 #### 2. `webos-image-ros-world`
 
-This webOS OSE image contains all packages from a ROS distro that currently build and can be included in an image without
-conflicts. To include more when using **warrior** or **zeus**, add `DISTRO_FEATURES_append = " opengl"` to your `conf/local.conf`.
+This webOS OSE image contains all packages from a ROS distro that can be built and included in an image without conflicts.
 
 ``` sh
 source openembedded-core/oe-init-build-env
 cd -
 bitbake webos-image-ros-world
 ```
+
+Groups of packages that cannot be built using the current build configuration (based on the metadata layers included in
+`conf/bblayers.conf`, `DISTRO_FEATURES`, `LICENSE_FLAGS_WHITELIST`, etc.) are skipped via values added to the
+`ROS_WORLD_SKIP_GROUPS` variable in `meta-ros[12]-<ROS_DISTRO>/conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc`. If you need
+to include some of the skipped packages, locate the corresponding addition to `ROS_WORLD_SKIP_GROUPS` in `ros-distro.inc`; it will
+state what needs to be done in order to unblacklist the recipes for the packages.
 
 #### 3. `webos-image-ros-turtlebot3-core` (ROS 1 **melodic** only)
 
@@ -353,7 +375,7 @@ Note that without a network connection, there's no output from `ros2 topic echo 
 /rosout
 
 # ros2 msg list                       # dashing
-# ros2 interfaces list -m             # eloquent and later
+# ros2 interface list -m              # eloquent and later
 ...
 
 # (sleep 5; ros2 topic pub /chatter std_msgs/String "data: Hello world") &
@@ -385,8 +407,8 @@ appears, restart **turtlebot3_bringup** and try again.
 
 - If a `meta-ros/scripts/mcf` file exists in your project, it is using an older `meta-ros` with layer version 2. Please start
   again from scratch in a new project directory following the instructions in the **Build Environment Setup** section. To allow
-  you to transition, a branch `[legacy-v2]` was created before the start of the layer version 3 implementation in `[thud]`. Its
-  files will not be changed nor its commits rebased.
+  you to transition, a branch `[legacy-v2]` was created before the start of the layer version 3 implementation. Its files will not
+  be changed nor its commits rebased.
 - You can override the settings in the `*.mcf` files for the URLs of the repos for `meta-ros` and `meta-ros-webos` and the
   branches fetched from them by setting these environment variables:
 
@@ -410,7 +432,7 @@ appears, restart **turtlebot3_bringup** and try again.
   #
   # distro=ros1
   # distro=ros2
-  # distro=webos (oe_release_series=thud only)
+  # distro=webos (oe_release_series=dunfell only)
   #
   # ros_distro=melodic
   # ros_distro=dashing
@@ -418,12 +440,9 @@ appears, restart **turtlebot3_bringup** and try again.
   # ros_distro=foxy
   # ros_distro=rolling
   #
-  # oe_release_series=thud
-  # oe_release_series=warrior
-  # oe_release_series=zeus
   # oe_release_series=dunfell
   # oe_release_series=gatesgarth
-
+  # oe_release_series=hardknott
   cfg=$distro-$ros_distro-$oe_release_series.mcf
   # Review the changes to the pins:
   diff build/files/$cfg conf/$cfg
@@ -501,6 +520,16 @@ The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `k
 
 ## Change Log
 
+### Revision 22
+- Update for the completion of
+  [Milestone 15](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-15). This milestone adds
+  support for the ROS distro releases current at the beginning of November 2020, for webOS OSE v2.8.0, and for
+  OpenEmbedded **hardknott**, and drops/reduces support for OpenEmbedded **thud**, **warrior**, and **zeus**.
+- Update for the migration of webOS OSE to being built with OpenEmbedded **dunfell** instead of **thud**.
+- Add a section describing how to add `meta-ros` to an existing OpenEmbedded project.
+- Document how `ROS_WORLD_SKIP_GROUPS` controls the packages included the `*-image-*-world` images.
+- Fix a typo in one of the commands used in the sanity test.
+
 ### Revision 21
 - Push branches `[dunfell]`, `[master]`, and `[build]` to publish
   [Milestone 14](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-14). This milestone adds
@@ -538,7 +567,7 @@ The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `k
   - Form `ROS_OE_RELEASE_SERIES_SUFFIX` from the `ROS_OE_RELEASE_SERIES` variable introduced in Milestone 12 instead of
     `MCF_OE_RELEASE_SERIES`. The setting of `MCF_OE_RELEASE_SERIES` will be removed from the `*.mcf` files in an upcoming
     milestone.
-- Switch the ROS 2 sanity test from using the now deprecated `ros2 msg list` to `ros2 interfaces list -m` for **eloquent** and
+- Switch the ROS 2 sanity test from using the now deprecated `ros2 msg list` to `ros2 interface list -m` for **eloquent** and
   later.
 - Fixup the links in this document to Milestone sections in
   [**Superflore** OE Recipe Generation Scheme](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme).
@@ -625,7 +654,7 @@ The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `k
 
 ### Revision 12
 - Push (unforced) to `[thud-draft]` to publish numerous changes, in particular:
-  - Added support for creating images for the TurtleBot 3 Waffle Pi under ROS 1 **melodic**:
+  - Added support for creating images for the TurtleBot 3 Waffle Pi using ROS 1 **melodic**:
     - There are `core-image-ros-turtlebot3-core` and `webos-image-ros-turtlebot3-core` images that contain the packages required
       for the core TurtleBot 3 operation listed
       [here](http://emanual.robotis.com/docs/en/platform/turtlebot3/raspberry_pi_3_setup/#3-install-dependent-packages-on-turtlebot-pc)
