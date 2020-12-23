@@ -1,6 +1,6 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 49  Published: 2020-12-15
+Revision: 50  Published: 2021-06-24
 
 ## General
 
@@ -99,12 +99,17 @@ Revision: 49  Published: 2020-12-15
   ```
 
   and regenerate the recipes. `<OE-RECIPE>` is the name of a recipe, not the name of a package built by a recipe. It must never
-  have a `-native` suffix. If `<PLATFORM-PKG>` is a Python package that is not prefixed with `python3-`, then `<OE-RECIPE>` is
-  prefixed with `${PYTHON_PN}-` (after dropping `python-`, if present) so that it will map to the package for the version of
-  Python specified by `ROS_PYTHON_VERSION` for the ROS_DISTRO. A value of `[]` will prevent the generation of a dependency on
-  `<PLATFORM-PKG>`. But because the `ros/rosdistro/rosdep/*.yaml` files are used for all ROS_DISTRO-s, do not use `[]` to
-  eliminate a dependency that might be needed in another ROS_DISTRO. Instead, leave it unmapped and set
-  `ROS_UNRESOLVED_DEP-<PLATFORM-PKG>` to `""` in `conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc`.
+  have a `-native` suffix. `<OE-LAYER>` is only a hint: a recipe can be in different layers in different OpenEmbedded release
+  series.
+
+  If `<PLATFORM-PKG>` is a Python package that is not prefixed with `python3-`, then `<OE-RECIPE>` is prefixed with
+  `${PYTHON_PN}-` (after dropping `python-`, if present) so that it will map to the package for the version of Python specified by
+  `ROS_PYTHON_VERSION` for the ROS_DISTRO.
+
+  A value of `[]` will prevent the generation of a dependency on `<PLATFORM-PKG>`. But because the `ros/rosdistro/rosdep/*.yaml`
+  files are used for all ROS_DISTRO-s, do not use `[]` to eliminate a dependency that might be needed in another ROS_DISTRO.
+  Instead, leave it unmapped and set `ROS_UNRESOLVED_DEP-<PLATFORM-PKG>` to `""` in
+  `conf/ros-distro/include/<ROS_DISTRO>/ros-distro.inc`.
 
 - Build the images, which will be done using the newly generated recipes, and run the sanity test -- instructions are
   [here](https://github.com/ros/meta-ros/wiki/OpenEmbedded-Build-Instructions#building-images).
@@ -1099,8 +1104,8 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 
 ### Milestone 14:
 ### Support mid-year 2020 ROS distro releases (including ROS 2 **rolling**) with **dunfell** and **gatesgarth**, and support webOS OSE v2.6.0
-- Generate recipes for these ROS distro releases and update their `.bbappend`-s so that they build `DISTRO = "ros2"` with only
-  **dunfell** and **gatesgarth**:
+- Generate recipes for these ROS distro releases and update their `.bbappend`-s so that they build `DISTRO = "ros1"` or
+  `DISTRO = "ros2"` with **dunfell** and **gatesgarth** only:
     - **melodic** 2020-04-22
     - **melodic** 2020-05-28
     - **melodic** 2020-06-12
@@ -1115,7 +1120,7 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
     - **foxy** 2020-08-07
 - Add support for **rolling** using a snapshot from 2020-07-29 and only build `DISTRO = "ros2"` with only **dunfell** and
   **gatesgarth**.
-- Update to webOS OSE v2.6.0, build 218.
+- Update to webOS OSE v2.6.0, build 218, but only for the ROS distro releases as of Milestone 13.
 - Keep the pins to the HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
 - Drop the `-draft` suffixed branches.
 - Introduce `-next` suffixed branches. They are used in the same way as the `-next` suffixed branches in other OpenEmbedded
@@ -1207,45 +1212,93 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
       for their supported `MACHINES`-s for **melodic**, **dashing**, and **foxy** with **zeus**;
     - a "best effort" has been made to have `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) build successfully for its supported
       `MACHINES`-s for **melodic** with **zeus**.
+- **COMPLETED 2020-12-23**
 
 ### Milestone 16:
-### Support ROS 1 **noetic** and end of 2020 releases of other ROS distros
+### Support webOS OSE v2.10.0, OpenEmbedded **honister**, ROS 1 **noetic**, ROS 2 **galactic**, and end of June 2021 releases of other ROS distros
+- Update to webOS OSE v2.10.0, build 325.
+- OpenEmbedded **hardknott** has been released. Finalize support for building all current ROS distros with it. `[master]` now
+  targets the next OpenEmbedded release under active development: **honister**.
+- Update [Package Version Differences](https://github.com/ros/meta-ros/wiki/Package-Version-Differences) for:
+    - the changes introduced by webOS OSE v2.10.0,
+    - newer packages from the upstream OpenEmbedded layers,
+    - the release of **hardknott** by adding a **honister** column.
 - Add support for ROS 1 **noetic** (see
   [ROS 1 Noetic Ninjemys](https://discourse.ros.org/t/ros-noetic-ninjemys-release/14262) with OpenEmbedded **dunfell**,
-  **gatesgarth**, and **hardknott**.
-- Generate recipes for the new releases of other ROS distro releases since Milestone 15 and update their `.bbappend`-s so that
-  they build with **dunfell**, **gatesgarth**, and **hardknott**:
-    - **melodic** 2020-11-11
-    - **melodic** 2020-12-07
+  **gatesgarth**, **hardknott**, and **honister**.
     - **noetic** 2020-10-09
     - **noetic** 2020-11-30
     - **noetic** 2020-12-14
+    - **noetic** 2021-01-22
+    - **noetic** 2021-02-08
+    - **noetic** 2021-03-12
+    - **noetic** 2021-05-04
+    - **noetic** 2021-05-24
+    - **noetic** 2021-05-28
+- Add support for ROS 2 **galactic** (see
+  [ROS 2 Galactic Geochelone](https://discourse.ros.org/t/ros-2-galactic-geochelone-released/20559) with OpenEmbedded **dunfell**,
+  **gatesgarth**, **hardknott**, and **honister**.
+- Generate recipes for the new releases of other ROS distro releases since Milestone 15 and update their `.bbappend`-s so that
+  they build with **dunfell**, **gatesgarth**, **hardknott**, and **honister**:
+    - **melodic** 2020-11-11
+    - **melodic** 2020-12-07
+    - **melodic** 2020-12-21
+    - **melodic** 2021-01-26
+    - **melodic** 2021-02-04
+    - **melodic** 2021-03-18
+    - **melodic** 2021-04-47
+    - **melodic** 2021-05-17
+    - **melodic** 2021-06-09
+  ----
     - **dashing** 2020-12-02
-    - **eloquent** 2020-12-14
+    - **dashing** 2021-01-14
+    - **dashing** 2021-02-04
+    - **dashing** 2021-03-04
+    - **dashing** 2021-06-03 (final release)
+  ----
+    - **eloquent** 2020-12-14 (final release)
+  ----
     - **foxy** 2020-12-11
+    - **foxy** 2021-01-07
+    - **foxy** 2021-02-18
+    - **foxy** 2021-04-16
+    - **foxy** 2021-04-26
+    - **foxy** 2021-06-03
+  ----
+    - **rolling** 2020-12-19
+    - **rolling** 2021-02-19
+    - **rolling** 2021-03-17
+    - **rolling** 2021-04-09
+    - **rolling** 2021-06-08
 - Keep the pins to the HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
 - Done when:
     - `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for
-      **melodic**, **noetic**, **dashing**, **eloquent**, **foxy**, and **rolling** with **dunfell**, **gatesgarth**, and
-      **hardknott**;
+      **melodic**, **noetic**, **dashing**, **foxy**, **galactic**, and **rolling** with **dunfell**, **gatesgarth**,
+      **hardknott**, and **honister**.
     - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **melodic**,
-      **noetic**, **dashing**, **eloquent**, **foxy**, and **rolling** with **dunfell**;
+      **noetic**, **dashing**, **foxy**, **galactic**, and **rolling** with **dunfell**;
     - `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) builds successfully for its supported `MACHINES`-s for **melodic** with
-      **dunfell**, **gatesgarth**, and **hardknott**;
+      **dunfell**, **gatesgarth**, **hardknott**, and **honister**;
     - `webos-image-ros-turtlebot3-all` (`DISTRO = "webos"`) builds successfully for its supported `MACHINES`-s for **melodic**
       with **dunfell**;
-    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **noetic**, **dashing**, **eloquent**,
-      **foxy**, and **rolling** with **dunfell**, **gatesgarth**, and **hardknott**, or if it doesn't, the packages that fail to
-      build are judged likely to be shortly fixed upstream and unlikely to be used by the ROS community;
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **noetic**, **dashing**, **foxy**,
+      **galactic**, and **rolling** with **dunfell**, **gatesgarth**, **hardknott**, and **honister**, or if it doesn't, the
+      packages that fail to build are judged likely to be shortly fixed upstream and unlikely to be used by the ROS community;
     - the images pass the sanity tests;
     - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully
-      for their supported `MACHINES`-s for **melodic**, **noetic**, **dashing**, and **foxy** with **zeus**;
+      for their supported `MACHINES`-s for **eloquent** with **dunfell**, **gatesgarth**, **hardknott**, and **honister**.
+    - a "best effort" has been made to have `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their
+      supported `MACHINES`-s for **eloquent** with **dunfell**;
+    - a "best effort" has been made to have `bitbake world` build successfully for the supported `MACHINES`-s for **eloquent**
+      with **dunfell**, **gatesgarth**, **hardknott**, and **honister**,
+    - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully
+      for their supported `MACHINES`-s for **melodic**, **dashing**, and **foxy** with **zeus**;
     - a "best effort" has been made to have `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) build successfully for its supported
       `MACHINES`-s for **melodic** with **zeus**.
+- **COMPLETED 2021-06-24**
 
 ### Milestone 17:
 ### Technical debt and cleanup
-- Drop support for ROS 2 **eloquent** because it's now past its EOL.
 - Generate recipes for new ROS distro releases and update their `.bbappend`-s so that they build.
 - Keep the pins to the HEAD commits of the upstream OpenEmbedded layers current in `build/files/*.mcf`.
 - Implement the items under **Phase 4** in the **Layer Version 3** section and update this document for the new files generated by
@@ -1265,27 +1318,35 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - Move the build instructions from wiki to `[build]README.md`.
 - Determine the root cause as to why the dependencies from `package.xml` are not always correct.
 - Submit PR-s to add the dependencies found to be missing in the `package.xml` files of the upstream ROS components.
-- Support use of the Connext and OpenSplice DDS implementations.
+- Support use of the Connext DDS implementation.
 - Drop the second argument to `d.getVar()` when it's `True` (now the default).
 - Document what was done in Milestone 15 on a **How to Support a New OpenEmbedded Release** wiki page.
 - Document what was done in Milestone 16 on a **How to Support a New ROS Distro** wiki page.
 - Done when:
-    - `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for **dashing**,
-      **eloquent**, **foxy**, and  **rolling** with **dunfell**, **gatesgarth**, and **hardknott**;
-    - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **dashing**,
-      **eloquent**, **foxy**, and **rolling** with **dunfell**;
-    - `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for their supported `MACHINES`-s for
-      **melodic** and **noetic** with **dunfell**, **gatesgarth**, and **hardknott**;
-    - `webos-image-ros-{core,turtlebot3-all,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for
-      **melodic** and **noetic** with **dunfell**;
-    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **noetic**, **dashing**, **eloquent**,
-      **foxy**, and **rolling** with **dunfell**, **gatesgarth**, and **hardknott**, or if it doesn't, the packages that fail to
-      build are judged likely to be shortly fixed upstream and unlikely to be used by the ROS community;
+    - `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for
+      **melodic**, **noetic**, **foxy**, **galactic**, and **rolling** with **dunfell**, **gatesgarth**, **hardknott**, and
+      **honister**.
+    - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **melodic**,
+      **noetic**, **noetic**, **foxy**, **galactic**, and **rolling** with **dunfell**;
+    - `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) builds successfully for its supported `MACHINES`-s for **melodic** with
+      **dunfell**, **gatesgarth**, **hardknott**, and **honister**;
+    - `webos-image-ros-turtlebot3-all` (`DISTRO = "webos"`) builds successfully for its supported `MACHINES`-s for **melodic**
+      with **dunfell**;
+    - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **noetic**, **foxy**, **galactic**,
+      and **rolling** with **dunfell**, **gatesgarth**, **hardknott**, and **honister**, or if it doesn't, the packages that fail
+      to build are judged likely to be shortly fixed upstream and unlikely to be used by the ROS community;
     - the images pass the sanity tests;
-    - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros2"`) build successfully for their supported
-      `MACHINES`-s for **dashing** and **foxy** with **zeus**;
-    - a "best effort" has been made to have `ros-image-{core,turtlebot3-all,world}` (`DISTRO = "ros1"`) build successfully for
-      their supported `MACHINES`-s for **melodic** and **noetic** with **zeus**.
+    - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully
+      for their supported `MACHINES`-s for **dashing** and **eloquent** with **dunfell**, **gatesgarth**, **hardknott**, and
+      **honister**.
+    - a "best effort" has been made to have `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their
+      supported `MACHINES`-s for **dashing** and **eloquent** with **dunfell**;
+    - a "best effort" has been made to have `bitbake world` build successfully for the supported `MACHINES`-s for **dashing** and
+      **eloquent** with **dunfell**, **gatesgarth**, **hardknott**, and **honister**,
+    - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully
+      for their supported `MACHINES`-s for **melodic**, **dashing**, and **foxy** with **zeus**;
+    - a "best effort" has been made to have `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) build successfully for its supported
+      `MACHINES`-s for **melodic** with **zeus**.
 
 ## Issues
 
@@ -1294,9 +1355,23 @@ will be posted to [`meta-ros` GitHub issues](https://github.com/ros/meta-ros/iss
 
 ## Change Log
 
+### Revision 50
+- Indicate that Milestone 15 has been completed.
+- Add a Milestone 16 item to support webOS OSE v2.10.0.
+- Add items to support OpenEmbedded **honister**, and ROS 2 **galactic** to Milestone 16 and update the milestone "done when"\
+  items for the additions.
+- Bring the list of the other ROS distro releases supported by Milestone 16 up-to-date.
+- Support for EOL ROS 2 **eloquent** will no longer be dropped in Milestone 17. Instead, support for it will be "best effort".+
+- Support for EOL ROS 2 **dashing** will be "best effort" as of Milestone 17.
+- Add a note that the `<OE-LAYER>` in `ros/rosdistro/rosdep/*.yaml` is only a hint.
+- Drop OpenSplice DDS from the list of DDS implementations to eventually support.
+- Correct the description of Milestone 14: it supported a ROS 1 distro (**melodic**), but only supported webOS OSE v2.6.0 for the
+  ROS distro releases as of Milestone 13.
+- Indicate that Milestone 16 has been completed.
+
 ### Revision 49
-- Add a Milestone 16 to introduce support for ROS 1 **noetic** and to add support for the end of 2020 releases of the other ROS
-  distros.
+- Add a Milestone 16 item to introduce support for ROS 1 **noetic** and to add support for the end of 2020 releases of the other
+  ROS distros.
 - Repurpose Milestone 15 to introduce support for webOS OSE v2.8.0, build 263, and OpenEmbedded **hardknott**, and to drop/reduce
   support for OpenEmbedded **thud**, **warrior**, and **zeus**. Move most of the Milestone 15 technical debt and cleanup items to
   a new Milestone 17, but add a few new ones to Milestone 15. Update the milestone "done when" items for the support changes.
