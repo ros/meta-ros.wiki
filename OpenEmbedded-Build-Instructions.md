@@ -1,13 +1,13 @@
 # OpenEmbedded Build Instructions
 
-Revision: 22  Published: 2020-12-23
+Revision: 23  Published: 2021-06-24
 
-These instructions are for building ROS 2 **dashing**, **eloquent**, **foxy**, and **rolling** and ROS 1 **melodic** using
-OpenEmbedded release series **dunfell** (Yocto 3.1), **gatesgarth** (Yocto 3.2), or the yet to be released **hardknott**
-(Yocto 3.3) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also support for building images for the
-TurtleBot 3 Waffle Pi using ROS 1 **melodic**. The build machine should be a workstation-class PC with a minimum of 8 GB memory
-and ~100GB of free disk space, ideally on a separate SSD disk; however, the more processors and memory the build machine has the
-faster the builds will be.
+These instructions are for building ROS 2 **dashing**, **eloquent**, **foxy**, **galactic**, and **rolling** and ROS 1 **melodic**
+and **noetic** using OpenEmbedded release series **dunfell** (Yocto 3.1), **gatesgarth** (Yocto 3.2), **hardknott** (Yocto 3.3),
+or the yet to be released **honister** (Yocto 3.4) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also
+support for building images for the TurtleBot 3 Waffle Pi using ROS 1 **melodic**. The build machine should be a workstation-class
+PC with a minimum of 8 GB memory and ~100GB of free disk space, ideally on a separate SSD disk; however, the more processors and
+memory the build machine has the faster the builds will be.
 
 An overview of OpenEmbedded/Yocto can be found in the
 [Yocto Project Overview and Concepts Manual](https://www.yoctoproject.org/docs/latest/overview-manual/overview-manual.html).
@@ -42,22 +42,26 @@ existing project to which you'd like to add a ROS distro, please jump to the [ne
     mkdir conf
     ln -snf ../conf build/.
 
-    # Select a configuration based on the OpenEmbedded DISTRO (ros1, ros2, or webos), the ROS distro (melodic, dashing, eloquent,
-    # foxy, or rolling), and the OpenEmbedded release series (dunfell, gatesgarth, or hardknott) that you wish to build:
+    # Select a configuration based on the OpenEmbedded DISTRO (ros1, ros2, or webos), the ROS distro (melodic, noetic, dashing,
+    # eloquent, foxy, galactic, or rolling), and the OpenEmbedded release series (dunfell, gatesgarth, hardknott, or honister)
+    # that you wish to build:
     #
     # distro=ros1
     # distro=ros2
     # distro=webos (oe_release_series=dunfell only)
     #
     # ros_distro=melodic
+    # ros_distro=noetic
     # ros_distro=dashing
     # ros_distro=eloquent
     # ros_distro=foxy
+    # ros_distro=galactic
     # ros_distro=rolling
     #
     # oe_release_series=dunfell
     # oe_release_series=gatesgarth
     # oe_release_series=hardknott
+    # oe_release_series=honister
     cfg=$distro-$ros_distro-$oe_release_series.mcf
     cp build/files/$cfg conf/.
 
@@ -435,9 +439,11 @@ appears, restart **turtlebot3_bringup** and try again.
   # distro=webos (oe_release_series=dunfell only)
   #
   # ros_distro=melodic
+  # ros_distro=noetic
   # ros_distro=dashing
   # ros_distro=eloquent
   # ros_distro=foxy
+  # ros_distro=galactic
   # ros_distro=rolling
   #
   # oe_release_series=dunfell
@@ -485,7 +491,6 @@ appears, restart **turtlebot3_bringup** and try again.
   boot. The service also copies it to `/var/palm/webos-device-config/rc.local`, where upon subsequent boots, it will be run by
   `/etc/rc.local`. An example `rc.local` script can be found under `meta-ros-webos/files/examples/webos-device-config/v1`.
 - WiFi does not work "out-of-the-box" on the `ros-image-*` images.
-- WiFi does not work when running webOS OSE images on the B+ model of the Raspberry Pi 3. The symptom is that
   **Network Configuration** spins forever waiting for the list of SSIDs to appear.
 - If a webOS OSE image is booted without a display connected, start up is delayed (**systemd** waits for 90s for a event that
   never arrives because **luna-surfacemanager** has crashed).
@@ -513,12 +518,14 @@ The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `k
 #### Tips
 - If the TurtleBot 3 will not be communicating with remote ROS nodes, add `ros-implicit-workspace` to `IMAGE_FEATURES` so that you
   won't have to add `source /opt/ros/ROS_DISTRO/setup.sh` to `/home/root/.profile` every time you create a new image.
-- If your TurtleBot 3 has a Raspberry Pi 3 model B instead of a B+, we recommend creating a device configuration USB flash drive
-  so that when the TurtleBot 3 starts up, its ROS workspace is set up and it's connected to a WiFi network. You can use the
-  example in `meta-ros-webos/files/examples/webos-device-config/v1/rc.local` as a starting point. Remember to change its file mode
-  to be executable.
 
 ## Change Log
+
+### Revision 23
+- Update for the completion of
+  [Milestone 16](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-165). This milestone adds
+  support for the ROS distro releases current at the end of June 2021, for webOS OSE v2.10.0, and for OpenEmbedded **honister**.
+- Drop mentions of Raspberry Pi 3.
 
 ### Revision 22
 - Update for the completion of
