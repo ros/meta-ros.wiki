@@ -1,10 +1,10 @@
 # OpenEmbedded Build Instructions
 
-Revision: 23  Published: 2021-06-24
+Revision: 24  Published: 2022-05-06
 
 These instructions are for building ROS 2 **dashing**, **eloquent**, **foxy**, **galactic**, and **rolling** and ROS 1 **melodic**
 and **noetic** using OpenEmbedded release series **dunfell** (Yocto 3.1), **gatesgarth** (Yocto 3.2), **hardknott** (Yocto 3.3),
-or the yet to be released **honister** (Yocto 3.4) on a 64-bit build machine running Ubuntu **bionic** (18.04). There is also
+**honister** (Yocto 3.4), or **kirkstone** (Yocto 4.0) on a 64-bit build machine running Ubuntu **focal** (20.04). There is also
 support for building images for the TurtleBot 3 Waffle Pi using ROS 1 **melodic**. The build machine should be a workstation-class
 PC with a minimum of 8 GB memory and ~100GB of free disk space, ideally on a separate SSD disk; however, the more processors and
 memory the build machine has the faster the builds will be.
@@ -15,19 +15,24 @@ An overview of OpenEmbedded/Yocto can be found in the
 Additional information on `meta-ros` can be found in
 [**Superflore** OE Recipe Generation Scheme](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme).
 
-If you are new to OpenEmbedded, please follow the instructions in the section below. If you already are familiar with OpenEmbedded and have an
-existing project to which you'd like to add a ROS distro, please jump to the [next section](#add-meta-ros-to-an-existing-openembedded-project).
+If you are new to OpenEmbedded, please follow the instructions in the section below. If you already are familiar with OpenEmbedded
+and have an existing project to which you'd like to add a ROS distro, please jump to the
+[next section](#add-meta-ros-to-an-existing-openembedded-project).
+
+Note that the `ros1` and `ros2` OpenEmbedded `DISTRO`-s defined by `meta-ros` are just examples and are intended to be used solely
+as a starting point for creating a `DISTRO` for a product.
 
 ## Build Environment Setup
 
 1. Install these prerequisites once on the build machine (a workstation-class host PC running 64-bit Ubuntu **bionic**):
 
     ``` sh
-    sudo apt-get install gawk wget git-core diffstat unzip texinfo gcc-multilib \
-            build-essential chrpath socat cpio python python3-pip python3-pexpect \
+    sudo apt-get install gawk wget git diffstat unzip gcc-multilib \
+            build-essential chrpath socat cpio python3-pip python3-pexpect \
             xz-utils debianutils iputils-ping \
             python3-git python3-jinja2 libegl1-mesa libsdl1.2-dev xterm \
-            g++-multilib locales lsb-release python3-distutils time
+            g++-multilib locales lsb-release python3-distutils time \
+            liblz4-tool zstd file
     sudo locale-gen en_US.utf8
     ```
 
@@ -43,8 +48,8 @@ existing project to which you'd like to add a ROS distro, please jump to the [ne
     ln -snf ../conf build/.
 
     # Select a configuration based on the OpenEmbedded DISTRO (ros1, ros2, or webos), the ROS distro (melodic, noetic, dashing,
-    # eloquent, foxy, galactic, or rolling), and the OpenEmbedded release series (dunfell, gatesgarth, hardknott, or honister)
-    # that you wish to build:
+    # eloquent, foxy, galactic, or rolling), and the OpenEmbedded release series (dunfell, gatesgarth, hardknott, honister, or
+    # kirkstone) that you wish to build:
     #
     # distro=ros1
     # distro=ros2
@@ -52,16 +57,17 @@ existing project to which you'd like to add a ROS distro, please jump to the [ne
     #
     # ros_distro=melodic
     # ros_distro=noetic
-    # ros_distro=dashing
-    # ros_distro=eloquent
+    # ros_distro=dashing ("best effort" support)
+    # ros_distro=eloquent ("best effort" support)
     # ros_distro=foxy
     # ros_distro=galactic
     # ros_distro=rolling
     #
     # oe_release_series=dunfell
-    # oe_release_series=gatesgarth
+    # oe_release_series=gatesgarth ("best effort" support)
     # oe_release_series=hardknott
     # oe_release_series=honister
+    # oe_release_series=kirkstone
     cfg=$distro-$ros_distro-$oe_release_series.mcf
     cp build/files/$cfg conf/.
 
@@ -87,8 +93,9 @@ existing project to which you'd like to add a ROS distro, please jump to the [ne
     # ROS-ADDITIONS-BEGIN
     # ^^^^^^^^^^^^^^^^^^^ In the future, tools will expect to find this line.
 
-    # Increment the minor version whenever you add or change a setting in this file.
-    ROS_LOCAL_CONF_SETTINGS_VERSION := "2.2"
+    # The major version is incremented whenever a change is made on the wiki page. Increment the minor version whenever you add or
+    # change a setting in this file.
+    ROS_LOCAL_CONF_SETTINGS_VERSION := "3.0"
 
     # If not using mcf, replace ${MCF_DISTRO} with the DISTRO being used.
     DISTRO ?= "${MCF_DISTRO}"
@@ -115,7 +122,8 @@ existing project to which you'd like to add a ROS distro, please jump to the [ne
     # Set the directories where downloads, shared-state, and the output from the build are placed to be on the separate disk.
     DL_DIR ?= "${ROS_COMMON_ARTIFACTS}/downloads"
     SSTATE_DIR ?= "${ROS_COMMON_ARTIFACTS}/sstate-cache${ROS_OE_RELEASE_SERIES_SUFFIX}"
-    TMPDIR ?= "${ROS_COMMON_ARTIFACTS}/BUILD-${DISTRO}-${ROS_DISTRO}${ROS_OE_RELEASE_SERIES_SUFFIX}"
+    # TMPDIR is weakly assigned in conf/bitbake.conf before it includes conf/local.conf => must use '=' here:
+    TMPDIR = "${@os.getenv('TMPDIR', '${ROS_COMMON_ARTIFACTS}/BUILD-${DISTRO}-${ROS_DISTRO}${ROS_OE_RELEASE_SERIES_SUFFIX}')}"
     # Don't add the libc variant suffix to TMPDIR.
     TCLIBCAPPEND := ""
 
@@ -440,15 +448,17 @@ appears, restart **turtlebot3_bringup** and try again.
   #
   # ros_distro=melodic
   # ros_distro=noetic
-  # ros_distro=dashing
-  # ros_distro=eloquent
+  # ros_distro=dashing ("best effort" support)
+  # ros_distro=eloquent ("best effort" support)
   # ros_distro=foxy
   # ros_distro=galactic
   # ros_distro=rolling
   #
   # oe_release_series=dunfell
-  # oe_release_series=gatesgarth
+  # oe_release_series=gatesgarth ("best effort" support)
   # oe_release_series=hardknott
+  # oe_release_series=honister
+  # oe_release_series=kirkstone
   cfg=$distro-$ros_distro-$oe_release_series.mcf
   # Review the changes to the pins:
   diff build/files/$cfg conf/$cfg
@@ -521,9 +531,30 @@ The other two SLAM methods available in ROS 1 **melodic**, `cartographer` and `k
 
 ## Change Log
 
+### Revision 24
+- Update for
+  [Milestone 17](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-17). This milestone adds
+  support for the ROS distro releases current in the middle of November 2021, for webOS OSE v2.14.0, and for the OpenEmbedded
+  release series branches as of the beginning of December 2021, including **kirkstone**. It also reduces the support for ROS 2
+  **dashing** and OpenEmbedded **gatesgarth** to "best effort", and drops support for OpenEmbedded **zeus**.
+- Update the OS used by build machines to Ubuntu **focal** (20.04).
+- Indicate which ROS distros and OpenEmbedded release series have only "best effort" support.
+- Update the prerequisites:
+  - Add `zstd` and `liblz4-tool`, which were added by
+    https://git.openembedded.org/openembedded-core/commit/?id=58f5389e3c6b0e5b29df8850c2056b5fc41b618f.
+  - Add `file`. It's not new but is no longer installed by default in the `ubuntu:impish` and later Docker images.
+  - Drop `python`, which was removed by
+    https://git.openembedded.org/openembedded-core/commit/?id=5f8f16b17f66966ae91aeabc23e97de5ecd17447.
+  - Drop `texinfo`, which supplies the `makeinfo` command that was removed in
+    https://git.openembedded.org/openembedded-core/commit/?id=0c58c479af151969dfb84d8763696da657f7248d.
+  - Replace `git-core` with `git`.
+- Introduce v3.0 of the additions to `conf/local.conf` to fix a bug introduced in v2.2 that caused the assignment to `TMPDIR` to
+  be ineffectual. It also adds a note explaining when the major version of `ROS_LOCAL_CONF_SETTINGS_VERSION` is incremented.
+- Clarify that `DISTRO = ros1` and `DISTRO = ros2` are just examples.
+
 ### Revision 23
 - Update for the completion of
-  [Milestone 16](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-165). This milestone adds
+  [Milestone 16](https://github.com/ros/meta-ros/wiki/Superflore-OE-Recipe-Generation-Scheme#milestone-16). This milestone adds
   support for the ROS distro releases current at the end of June 2021, for webOS OSE v2.10.0, and for OpenEmbedded **honister**.
 - Drop mentions of Raspberry Pi 3.
 
