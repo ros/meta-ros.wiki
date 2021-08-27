@@ -1,64 +1,64 @@
 # Package Version Differences
 
-Revision: 6  Published: 2020-12-23
+Revision: 7  Published: 2022-05-06
 
-As of Milestone 15, the following platform packages have version differences between Ubuntu **focal-updates** (the baseline
-platform of ROS **foxy**, **rolling**, and **noetic**) and OpenEmbedded **dunfell**, **gatesgarth** and the unreleased
-**hardknott** (currently under active development):
+As of 2021-08-27, the following platform packages have version differences between Ubuntu **focal-updates** (the baseline
+platform of ROS **foxy**, **galactic**, **rolling**, and **noetic**) and OpenEmbedded **dunfell**, **gatesgarth**, **hardknott**
+and **honister**:
 
-| Package | Ubuntu **focal-updates** | OpenEmbedded **dunfell** / webOS OSE | OpenEmbedded **gatesgarth** | OpenEmbedded **hardknott** |
-| ------- | ------------------------ | ------------------------------------ | --------------------------- | -------------------------- |
-| asio | 1.12.2 | 1.12.2 | 1.18.0 | 1.18.0 |
-| boost | 1.71.0 | 1.72.0 | 1.74.0 | 1.74.0 |
-| cmake | 3.16.3 | 3.16.5 | 3.18.2 | 3.18.4 |
-| cppcheck | 1.90 | 1.87 | 1.87 | 1.87 |
-| curl | 7.68.0 | 7.69.1 | 7.72.0 | 7.73.0 |
-| elfutils | 0.176 | 0.178 | 0.180 | 0.182 |
-| ffmpeg | 4.2.4 | 4.2.2  | 4.3.1 | 4.3.1 |
-| freeglut | 2.8.1 | 3.2.1 | 3.2.1 | 3.2.1 |
-| freetype | 2.10.1 | 2.10.1 | 2.10.2 | 2.10.4 |
-| gcc/g++ | 9.3.0 | 9.3.0 | 10.2 | 10.2 |
-| git | 2.25.1 | 2.24.3 | 2.28.0 | 2.29.2 |
-| gnupg | 2.2.19 | 2.2.20 | 2.2.23 |2.2.23 |
-| gpgme | 1.13.1 | 1.13.1 | 1.14.0 | 1.15.0 |
-| joystick | 1.7.0 | 1.6.1 | 1.6.1 | 1.6.1 |
-| libeigen | 3.3.7 | 3.3.7 | 3.3.7 | 3.3.7 |
-| libjpeg-turbo | 8c | 2.0.4 | 2.0.5 | 2.0.6 |
-| libogg | 1.3.4 | 1.3.4 | 1.3.4 | 1.3.4 |
-| libpcre | 8.39 | 8.44 | 8.44 | 8.44 |
-| libtinyxml2 | 2.6.2 | 8.0.0 | 8.0.0 | 8.0.0 |
-| libusb1 | 1.0.23 | 1.0.22 | 1.0.23 | 1.0.23 |
-| libx11 | 1.6.9 | 1.6.9 | 1.6.12 | 1.6.12 |
-| libxml2 | 2.9.10 | 2.9.10 | 2.9.10 | 2.9.10 |
-| linux-raspberrypi | 5.4 | 5.4.72 / 5.4.59 | 5.4.72 | 5.4.79 |
-| linux-yocto | 5.4 | 5.4.69 | 5.8.18 | 5.8.18 |
-| lz4 | 1.9.2 | 1.9.2 | 1.9.2 | 1.9.3 |
-| mesa | 20.0.8 | 20.0.2 | 20.1.8 | 20.2.4 |
-| opencv | 4.2.0 | 4.1.0 (melodic 3.4.5) | 4.4.0 (melodic 3.4.5) | 4.5.0 |
-| openssl | 1.1.1f | 1.1.1g | 1.1.1g | 1.1.1h |
-| pkg-config | 0.29.1 | 0.29.2 | 0.29.2 | 0.29.2 |
-| poco | 1.9.2 | 1.9.4 | 1.10.1 | 1.10.1 |
-| python-futures | 3.3.0 | 0.18.2 (meta-python2) | 0.18.2 (meta-python2) | 0.18.2 (meta-python2) |
-| python-lxml | 4.5.0 | 4.4.2 | 4.4.2 | 4.4.2 |
-| python-numpy | 1.16.5 | 1.16.3 | 1.16.3 | 1.16.3 |
-| python-sip | 4.19.21 | 4.19.19 (meta-ros) | 4.19.19 (meta-ros) | 4.19.19 (meta-ros) |
-| python3 | 3.8.2 | 3.8.2 | 3.8.5 | 3.9.0 |
-| python3-lxml | 4.5.0 | 4.5.0 | 4.6.1 | 4.6.1 |
-| python3-numpy | 1.17.4 | 1.17.4 | 1.19.1 | 1.19.4 |
-| python3-psutil | 5.5.1 | 5.7.0 | 5.7.3 | 5.7.3 |
-| python3-pydot | 1.4.1 | 1.4.1 | 1.4.1 | 1.4.1 |
-| python3-pygraphviz | 1.5 | 1.5 (meta-ros) | 1.5 (meta-ros) | 1.5 (meta-ros) |
-| python3-pyqt5 | 5.14.1 | 5.13.2 / 5.12.1 | 5.15.1 | 5.15.1 |
-| python3-pytest | 4.6.9 | 5.3.5 | 6.1.0 | 6.1.2 |
-| python3-pyyaml | 5.3.1 | 5.3.1 | 5.3.1 | 5.3.1 |
-| python3-setuptools | 45.2.0 | 45.2.0 | 49.6.0 | 50.3.2 |
-| qtbase | 5.12.8 | 5.14.2 / 5.12.9 | 5.15.0 | 5.15.0 |
-| sqlite3 | 3.31.1 | 3.31.1 | 3.33.0 | 3.33.0 |
-| systemd | 245.4 | 244.3 | 246.6 | 246.6 |
-| udev | 245.4 | 3.2.9 | 3.2.9 | 3.2.9 |
-| yaml-cpp [**melodic** only] | 0.6.2 | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) |
+| Package | Ubuntu **focal-updates** | OpenEmbedded **dunfell** / webOS OSE | OpenEmbedded **gatesgarth** | OpenEmbedded **hardknott** | OpenEmbedded **honister** |
+| ------- | ------------------------ | ------------------------------------ | --------------------------- | -------------------------- | -------------------------- |
+| asio | 1.12.2 | 1.12.2 | 1.18.0 | 1.18.1 | 1.18.1 |
+| boost | 1.71.0 | 1.72.0 | 1.74.0 | 1.75.0 | 1.77.0 |
+| cmake | 3.16.3 | 3.16.5 | 3.18.2 | 3.19.5 | 3.21.1 |
+| cppcheck | 1.90 | 1.87 | 1.87 | 1.87 | 1.87 |
+| curl | 7.68.0 | 7.69.1 | 7.72.0 | 7.75.0 | 7.78.0 |
+| elfutils | 0.176 | 0.178 | 0.180 | 0.183 | 0.185 |
+| ffmpeg | 4.2.4 | 4.2.2  | 4.3.1 | 4.3.2 | 4.4 |
+| freeglut | 2.8.1 | 3.2.1 | 3.2.1 | 3.2.1 | 3.2.1 |
+| freetype | 2.10.1 | 2.10.1 | 2.10.2 | 2.10.4 | 2.11.0 |
+| gcc/g++ | 9.3.0 | 9.3.0 | 10.2 | 10.2 | 11.2 |
+| git | 2.25.1 | 2.24.3 | 2.28.0 | 2.31.1 | 2.33.0 |
+| gnupg | 2.2.19 | 2.2.20 | 2.2.23 |2.2.27 | 2.3.1 |
+| gpgme | 1.13.1 | 1.13.1 | 1.14.0 | 1.15.1 | 1.16.0 |
+| joystick | 1.7.0 | 1.6.1 | 1.6.1 | 1.7.0 | 1.7.0 |
+| libeigen | 3.3.7 | 3.3.7 | 3.3.7 | 3.3.7 | 3.3.9 |
+| libjpeg-turbo | 8c | 2.0.4 | 2.0.5 | 2.0.6 | 2.1.1 |
+| libogg | 1.3.4 | 1.3.4 | 1.3.4 | 1.3.4 | 1.3.5 |
+| libpcre | 8.39 | 8.44 | 8.44 | 8.44 | 8.45 |
+| libtinyxml2 | 2.6.2 | 8.0.0 | 8.0.0 | 8.0.0 | 9.0.0 |
+| libusb1 | 1.0.23 | 1.0.22 | 1.0.23 | 1.0.24 | 1.0.24 |
+| libx11 | 1.6.9 | 1.6.9 | 1.6.12 | 1.7.0 | 1.7.2 |
+| libxml2 | 2.9.10 | 2.9.10 | 2.9.10 | 2.9.10 | 2.9.12 |
+| linux-raspberrypi | 5.4 | 5.4.72 | 5.10.17 | 5.10.31 | 5.10.59 |
+| linux-yocto | 5.4 | 5.4.141 | 5.8.18 | 5.10.57 | 5.13.9 |
+| lz4 | 1.9.2 | 1.9.2 | 1.9.2 | 1.9.3 | 1.9.3 |
+| mesa | 20.0.8 | 20.0.2 | 20.1.8 | 21.0.3 | 21.2.1 |
+| opencv | 4.2.0 | 4.1.0 (melodic 3.4.5) | 4.4.0 (melodic 3.4.5) | 4.5.2 | 4.5.2 |
+| openssl | 1.1.1f | 1.1.1k | 1.1.1k | 1.1.1k | 1.1.1l |
+| pkg-config | 0.29.1 | 0.29.2 | 0.29.2 | 0.29.2 | 0.29.2 |
+| poco | 1.9.2 | 1.9.4 | 1.10.1 | 1.10.1 | 1.10.1 |
+| python-futures | 3.3.0 | 0.18.2 (meta-python2) | 0.18.2 (meta-python2) | 0.18.2 (meta-python2) | 0.18.2 (meta-python2) |
+| python-lxml | 4.5.0 | 4.4.2 | 4.4.2 | 4.4.2 | 4.4.2 |
+| python-numpy | 1.16.5 | 1.16.3 | 1.16.3 | 1.16.3 | 1.16.3 |
+| python-sip | 4.19.21 | 4.19.19 (meta-ros) | 4.19.19 (meta-ros) | 4.19.19 (meta-ros) | 4.19.19 (meta-ros) |
+| python3 | 3.8.2 | 3.8.11 | 3.8.5 | 3.9.5 | 3.9.6 |
+| python3-lxml | 4.5.0 | 4.5.0 | 4.6.1 | 4.6.3 | 4.6.3 |
+| python3-numpy | 1.17.4 | 1.17.4 | 1.19.1 | 1.20.1 | 1.21.2 |
+| python3-psutil | 5.5.1 | 5.7.0 | 5.7.3 | 5.8.0 | 5.8.0 |
+| python3-pydot | 1.4.1 | 1.4.1 | 1.4.1 | 1.4.1 | 1.4.1 |
+| python3-pygraphviz | 1.5 | 1.5 (meta-ros) | 1.5 (meta-ros) | 1.5 (meta-ros) | 1.5 (meta-ros) |
+| python3-pyqt5 | 5.14.1 | 5.15.1 / --- | 5.15.1 | 5.15.1 | 5.15.1 |
+| python3-pytest | 4.6.9 | 5.3.5 | 6.1.0 | 6.2.2 | 6.2.4 |
+| python3-pyyaml | 5.3.1 | 5.3.1 | 5.3.1 | 5.4.1 | 5.4.1 |
+| python3-setuptools | 45.2.0 | 45.2.0 | 49.6.0 | 54.1.1 | 57.4.0 |
+| qtbase | 5.12.8 | 5.14.2 / 6.2.0 | 5.15.2 | 5.15.2 | 5.15.2 |
+| sqlite3 | 3.31.1 | 3.31.1 | 3.33.0 | 3.35.0 | 3.36.0 |
+| systemd | 245.4 | 244.5 | 246.9 | 247.6 | 249.3 |
+| udev | 245.4 | 3.2.9 | 3.2.9 | 3.2.9 | 3.2.9 |
+| yaml-cpp [**melodic** only] | 0.6.2 | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) |
 
-As of Milestone 15, the following platform packages have version differences between Ubuntu **bionic-updates** (the baseline
+As of 2021-08-27, the following platform packages have version differences between Ubuntu **bionic-updates** (the baseline
 platform of ROS **melodic**, **dashing**, and **eloquent**) and OpenEmbedded **thud**, **warrior** and **zeus**:
 
 | Package | Ubuntu **bionic-updates** | OpenEmbedded **thud** | OpenEmbedded **warrior** | OpenEmbedded **zeus** |
@@ -114,6 +114,10 @@ platform of ROS **melodic**, **dashing**, and **eloquent**) and OpenEmbedded **t
 | yaml-cpp [**melodic** only] | 0.5.2 | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) | 0.6.2 (meta-ros) |
 
 ## Change Log
+
+### Revision 7
+- Show differences as of 2021-08-27.
+- Update **hardknott** as released and a new column for **honister**.
 
 ### Revision 6
 - Show differences as of Milestone 15.
