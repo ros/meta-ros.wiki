@@ -1,6 +1,6 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 51  Published: 2022-05-06
+Revision: 52  Published: 2022-06-05
 
 ## General
 
@@ -1298,7 +1298,7 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - **COMPLETED 2021-06-24**
 
 ### Milestone 17:
-### Support webOS OSE v2.14.0, OpenEmbedded **kirkstone** (as of December 2021), and mid-November 2021 releases of ROS distros
+### Support webOS OSE v2.14.0, OpenEmbedded **kirkstone** (as of December 2021), and mid-November 2021 releases of ROS distros (except **rolling**)
 - Update to webOS OSE v2.14.0, build 411.
 - OpenEmbedded **honister** has been released. Finalize support for building all current ROS distros with it. `[master]` now
   targets **kirkstone**. As of 2021-06-08, **gatesgarth** is EOL, so reduce support for it to
@@ -1356,38 +1356,49 @@ ROS_DISTRO_METADATA_MILESTONE_RELEASE_DATE = "<YYYYMMDD>"
 - Done when:
     - `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully for their supported `MACHINES`-s for
       **melodic**, **noetic**, **foxy**, **galactic**, and **rolling** with **dunfell**, **hardknott**, **honister**, and
-      **kirkstone**;
+      **kirkstone** (exception: **rolling** can no longer be built because the commits referenced by its recipes have been removed
+      from the `[release/rolling/*]`branches of the release repositories);
     - `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their supported `MACHINES`-s for **melodic**,
-      **noetic**, **foxy**, **galactic**, and **rolling** with **dunfell**;
+      **noetic**, **foxy**, **galactic**, and **rolling** with **dunfell** (exception: **rolling** can no longer be built because
+      the commits referenced by its recipes have been removed from the `[release/rolling/*]`branches of the release repositories);
     - `ros-image-turtlebot3-all` (`DISTRO = "ros1"`) builds successfully for its supported `MACHINES`-s for **melodic** with
       **dunfell**, **hardknott**, **honister**, and **kirkstone**;
     - `webos-image-ros-turtlebot3-all` (`DISTRO = "webos"`) builds successfully for its supported `MACHINES`-s for **melodic**
       with **dunfell**;
     - `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**, **noetic**, **foxy**, **galactic**,
       and **rolling** with **dunfell**, **hardknott**, **honister**, and **kirkstone**, or if it doesn't, the
-      packages that fail to build are judged likely to be shortly fixed upstream and unlikely to be used by the ROS community;
-    - the images pass the sanity tests;
+      packages that fail to build are judged likely to be shortly fixed upstream and unlikely to be used by the ROS community
+      (**NOT DONE**);
+    - the images pass the sanity tests (**NOT DONE** on the images for `raspberrypi4`, `raspberrypi4-64` nor on any of the
+      `webos-image-ros-*` images)
     - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully
-      for their supported `MACHINES`-s for **melodic**, **noetic**, **foxy**, **galactic**, and **rolling** with **gatesgarth**;
+      for their supported `MACHINES`-s for **melodic**, **noetic**, **foxy**, **galactic**, and **rolling** with **gatesgarth**,
+      but some of the packages that are used to create the images do not build;
     - a "best effort" has been made to have `ros-image-{core,world}` (`DISTRO = "ros1"` or `DISTRO = "ros2"`) build successfully
       for their supported `MACHINES`-s for **dashing** and **eloquent** with **dunfell**, **gatesgarth**, **hardknott**,
-      **honister**, and **kirkstone**;
+      **honister**, and **kirkstone**, but some of the packages that are used to create the `ros-image-world` image do not build;
     - a "best effort" has been made to have `webos-image-ros-{core,world}` (`DISTRO = "webos"`) build successfully for their
-      supported `MACHINES`-s for **dashing** and **eloquent** with **dunfell**;
+      supported `MACHINES`-s for **dashing** and **eloquent** with **dunfell**, but some of the packages that are used to create
+      the `webos-image-world` image do not build;
     - a "best effort" has been made to have `bitbake world` builds successfully for the supported `MACHINES`-s for **melodic**,
-      **noetic**, **foxy**, **galactic**, and **rolling** with **gatesgarth**;
+      **noetic**, **foxy**, **galactic**, and **rolling** with **gatesgarth** (**NOT DONE**);
     - a "best effort" has been made to have `bitbake world` build successfully for the supported `MACHINES`-s for **dashing** and
-      **eloquent** with **dunfell**, **gatesgarth**, **hardknott**, **honister**, and **kirkstone**.
+      **eloquent** with **dunfell**, **gatesgarth**, **hardknott**, **honister**, and **kirkstone** (**NOT DONE**).
 
   NOTE: Builds are done using **mcf** and the `files/*.mcf` configuration files from the `[build]` branch.
 - This is the final milestone worked on by LG Electronics.
+- **COMPLETED 2022-06-05**
 
 ### Unscheduled Features
-- Support for ROS 2 **humble**.
-- Support for the release of OpenEmbedded **kirkstone** and the under-development release **langdale**.
-- Support for webOS v2.15.0 .
+- Update to the latest releases of the current ROS distros. This should make **rolling** be buildable again.
+- Update to the latest commits on the branches for the current OpenEmbedded release series. This should allow
+  [PR 1013](https://github.com/ros/meta-ros/pull/1013) to be reverted.
+- Reduce support to "best effort" for OpenEmbedded **hardknott** and **honister**.
+- Support the release of OpenEmbedded **kirkstone** and the under-development release series **langdale**.
+- Support ROS 2 **humble**.
+- Update to webOS OSE v2.16.0 .
 - Update [Package Version Differences](https://github.com/ros/meta-ros/wiki/Package-Version-Differences) for newer packages from
-  the upstream OpenEmbedded layers since 2021-08-27 and for the changes introduced by webOS OSE v2.15.0 .
+  the upstream OpenEmbedded layers since 2021-08-27 and for the changes introduced by webOS OSE v2.16.0 .
 - Correct the value of `OpenEmbeddedVersion` in `build/files*/*-kirkstone.mcf` to be `4.0*`.
 - Implement the items under **Phase 4** in the **Layer Version 3** section and update this document for the new files generated by
   **ros-generate-recipes**.
@@ -1417,6 +1428,17 @@ This section has been moved into [Resolved Legacy Issues](https://github.com/ros
 will be posted to [`meta-ros` GitHub issues](https://github.com/ros/meta-ros/issues).
 
 ## Change Log
+
+### Revision 52
+- Document these exceptions to the "done when" items of Milestone 17:
+    - None of the items were done for **rolling** because it does not build.
+    - Some of the packages use to create the **gatesgarth** images do not build.
+    - Some of the packages use to create the `ros-image-world` images for **dashing** and **eloquent** do not build.
+    - None of the `bitbake world` items were done.
+    - The sanity tests were not run on the images for `raspberrypi4` and `raspberrypi4-64` nor on any of the `webos-image-ros-*`
+      images.
+- Indicate that Milestone 17 has been completed.
+- Add more items to the **Unscheduled Features** section and update for the release of webOS OSE v2.16.0
 
 ### Revision 51
 - Redefine Milestone 17 to be what was merged by the end of Decemeber 2021 (when LG Electronics stopped maintaining the
