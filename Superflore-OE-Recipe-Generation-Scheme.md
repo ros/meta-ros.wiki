@@ -1,6 +1,6 @@
 # **Superflore** OE Recipe Generation Scheme
 
-Revision: 53  Published: UNPUBLISHED
+Revision: 54  Published: UNPUBLISHED
 
 ## General
 
@@ -781,6 +781,36 @@ Not yet specified.
 - Document what was done in Milestone 15 on a **How to Support a New OpenEmbedded Release** wiki page.
 - Document what was done in Milestone 16 on a **How to Support a New ROS Distro** wiki page.
 
+### Proposed Features
+- Define an image with the REP-2005 contents.
+- Perhaps provide better handling for `PYTHON_SOABI`?
+- Consider adding `ROS_TEST_DEPENDS` to `ROS_BUILD_DEPENDS` because upstream builds are always done with testing enabled, so
+  dependencies incorrectly classified as test-only in `package.xml` won't be caught.
+
+- Fix the QA shlibs providers check to work with `${ros_libdir}`; stop ignoring the QA error.
+- Check that nothing is **bionic** XXX for ROS distros that are based on **focal**.
+- Add second package `cppzmq` to platform package mapping for `libzmq3-dev` and drop bbappend for `behaviortree-cpp`.
+
+- **superflore**: Change the comment generated in `superflore-ros-distro.inc` to:
+  ```
+  # Platform packages without a OE-RECIPE@OE-LAYER mapping in base.yaml, python.yaml, or ruby.yaml. Until they are added, override
+  # the settings in ros-distro.inc .
+  ```
+- **superflore**: `generate_newer_platform_components()`: Fix hardcoded `bionic` in path to `Sources.gz`.
+- **superflore**: Investigate caching downloaded `package.xml` files.
+- **superflore**: Report an error when `package.xml` cannot be fetched instead of issuing an interactive prompt for GitHub
+  username and password
+- **superflore**: See if special handling for `ament_cmake` can be removed.
+- **superflore**: `<buildtool_depend>ament_python</buildtool_depend>` => must always map `_` -> `-` for platform package names
+  because it is assumed that `ROS_UNRESOLVED_PLATFORM_PKG_<OE-PKG>` can be split at last underscore.
+- XXX superflore: uwsim-bullet: LICENSE value ""Check-author's-website"" has an invalid separator ""Check-author's-website"" that is not in the valid list of separators (&|() )
+- **superflore**: Drop duplicate `Successfully generated` messages:
+  ```
+  >>>> Successfully generated installer for package 'husky_msgs'.
+  >>>> Writing recipe ./generated-recipes-melodic/husky/husky-msgs_0.4.0-1.bb
+  >>>> 30.9%: Successfully generated installer for package 'husky_msgs'.
+  ```
+
 ## Completed Milestones
 These sections are now in [Completed Milestones](https://github.com/ros/meta-ros/wiki/Completed-Milestones), but continue to
 define headings on this wiki page so that previously published links aren't broken.
@@ -843,6 +873,8 @@ will be posted to [`meta-ros` GitHub issues](https://github.com/ros/meta-ros/iss
 
 ## Change Log
 
+### Revision 54
+- Add a **Proposed Features** section.
 ### Revision 53
 - Move the completed milestones into a [Completed Milestones](https://github.com/ros/meta-ros/wiki/Completed-Milestones) wiki
   page. Rename the **Milestones** section to be **Feature Development**. XXX
