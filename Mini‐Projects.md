@@ -27,7 +27,9 @@ Here is a list of mini-projects that would be very helpful to the group.  They a
    * Try running OE containers on other hosts (eg Ubuntu and Debian)
 * Figure out why ros-default-runtime and rosidl-adapter packages need to be explicitly added
 * Attempt to build ROS Noetic and ROS 2 (Humble?) side-by-side in one image
-* Add support for Space ROS demos (https://github.com/space-ros/docker)
+* Add support for Space ROS demos
+   * https://github.com/space-ros/docker
+   * https://github.com/space-ros/demos
 * Add packagegroups for better build coverage during sync updates
 * Create an automatic webhook to run superflore when a new ROS sync is released
 * Enhance kas configuration files to make it easier to get started as well as manage the matrix of combinations for advanced users
